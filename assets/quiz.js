@@ -335,10 +335,10 @@
   /* ---------- 화면 퀴즈 진행 ---------- */
   var P = null;
   function mediaPlay(m, big) { if (!m) return ''; return m.k === 'img' ? '<img src="' + m.d + '" alt="">' : '<audio src="' + m.d + '" controls' + (big ? ' data-auto="1"' : '') + '></audio>'; }
-  function blanks(s, c) { return fmt(s).replace(BL, function () { c.n++; return '<span class="bl">&nbsp;' + c.n + '&nbsp;</span>'; }); }
-  function qText(q) { return blanks(q.text, { n: nBlank({ psg: q.psg, text: '' }).length }); }
+  function blanks(s, c) { return fmt(s).replace(BL, function () { c.n++; return '<span class="bl">&nbsp;' + (c.num ? c.n : '&nbsp;&nbsp;') + '&nbsp;</span>'; }); } /* 번호는 빈칸이 2개 이상인 빈칸 문제에서만 */
+  function qText(q) { return blanks(q.text, { n: nBlank({ psg: q.psg, text: '' }).length, num: q.type === 'blank' && nBlank(q).length > 1 }); }
   function stage(q, live) {
-    var h = '', c = { n: 0 };
+    var h = '', c = { n: 0, num: q.type === 'blank' && nBlank(q).length > 1 };
     if (q.area || q.lv) h += '<div class="qzpmeta">' + (q.area ? '<span>' + esc(q.area) + '</span>' : '') + (q.lv ? '<i>' + '★'.repeat(q.lv) + '</i>' : '') + '</div>';
     var psg = q.psg ? '<div class="qzpg">' + blanks(q.psg, c) + '</div>' : '';
     h += '<div class="qzpq">' + blanks(q.text, c) + '</div>' + psg;
@@ -359,7 +359,7 @@
     if (q.type === 'mc') return '정답: ' + q.ans.map(function (j) { return (j + 1) + '번' + (q.opts[j] && q.opts[j].text ? ' ' + plain(q.opts[j].text) : ''); }).join(', ');
     if (q.type === 'ox') return '정답: ' + q.ans[0];
     if (q.type === 'short') return '정답: ' + q.ans.join(' / ');
-    if (q.type === 'blank') return q.blanks.map(function (b, i) { return (i + 1) + ': ' + b.join(' / '); }).join('   ');
+    if (q.type === 'blank') { var nb = nBlank(q).length; return nb > 1 ? q.blanks.slice(0, nb).map(function (b, i) { return (i + 1) + ': ' + b.join(' / '); }).join('   ') : '정답: ' + (q.blanks[0] || []).join(' / '); }
     return '';
   }
   function show() {

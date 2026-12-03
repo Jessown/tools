@@ -52,8 +52,8 @@ function joinForm(msg) {
 }
 function gone() { STOP = true; $('m').innerHTML = '<div class="big">퀴즈가 끝났거나<br>찾을 수 없습니다</div><div class="sub">QR을 다시 찍어 주세요.</div>'; }
 var BL = /_{3,}|\[\s*\]|\(\s*\)|（\s*）/g;
-function fmt(t, c) { return esc(t || '').replace(/&lt;(\/?)(u|b)&gt;/g, '<$1$2>').replace(/\n/g, '<br>').replace(BL, function () { c.n++; return '<span class="bl">' + c.n + '</span>'; }); }
-function qHtml(q) { var c = { n: 0 }, p = q.psg ? '<div class="psg">' + fmt(q.psg, c) + '</div>' : '', t = q.text ? '<div class="q">' + fmt(q.text, c) + '</div>' : ''; return t + p; } /* 빈칸 번호: 지문 → 문제 순서 (진행 화면·정답과 같게) */
+function fmt(t, c) { return esc(t || '').replace(/&lt;(\/?)(u|b)&gt;/g, '<$1$2>').replace(/\n/g, '<br>').replace(BL, function () { c.n++; return '<span class="bl">' + (c.num ? c.n : '&nbsp;') + '</span>'; }); }
+function qHtml(q) { var c = { n: 0, num: q.type === 'blank' && (q.nbl || 0) > 1 }, p = q.psg ? '<div class="psg">' + fmt(q.psg, c) + '</div>' : '', t = q.text ? '<div class="q">' + fmt(q.text, c) + '</div>' : ''; return t + p; } /* 빈칸 번호: 지문 → 문제 순서 (진행 화면·정답과 같게) */
 function timer(q) {
   clearInterval(tmT); if (!q || !q.time) return '';
   var end = Date.now() + Math.max(0, q.time * 1000 - (S.el || 0));
@@ -85,7 +85,7 @@ function render() {
       if (q.multi) h += '<button class="go" id="sb" type="button" disabled>보내기</button>';
       if (q.media) h += '<div class="note">그림·소리는 앞 화면을 보세요</div>';
     } else if (q.type === 'ox') h += '<div class="ox"><button class="op" type="button" data-v="O" style="background:#2F6FD6">O</button><button class="op" type="button" data-v="X" style="background:#D64545">X</button></div>';
-    else if (q.type === 'blank') { for (var b = 0; b < (q.nbl || 1); b++) h += '<input type="text" class="bi" maxlength="30" placeholder="' + (b + 1) + '번 빈칸" autocomplete="off">'; h += '<button class="go" id="sb" type="button">보내기</button>'; }
+    else if (q.type === 'blank') { for (var b = 0; b < (q.nbl || 1); b++) h += '<input type="text" class="bi" maxlength="30" placeholder="' + ((q.nbl || 1) > 1 ? (b + 1) + '번 빈칸' : '정답') + '" autocomplete="off">'; h += '<button class="go" id="sb" type="button">보내기</button>'; }
     else h += '<input type="text" id="sa" maxlength="40" placeholder="정답을 써 주세요" autocomplete="off"><button class="go" id="sb" type="button">보내기</button>';
     $('m').innerHTML = h;
     $$('.op[data-j]').forEach(function (b) { b.onclick = function () { var j = +b.dataset.j; if (!q.multi) { SEL = [j]; b.classList.add('on'); $('ops').classList.add('pick'); return send([j]); } var x = SEL.indexOf(j); if (x >= 0) SEL.splice(x, 1); else SEL.push(j); b.classList.toggle('on'); $('sb').disabled = !SEL.length; }; });
