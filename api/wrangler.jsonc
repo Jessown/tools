@@ -1,6 +1,6 @@
 {
-  // 쓱툴 API 서버 (Cloudflare Workers) · api.sseuktool.com
-  "name": "sseuktool-api",
+  // 쓱툴 API 서버 (Cloudflare Workers, Worker 이름: tools) · api.sseuktool.com
+  "name": "tools",
   "main": "worker.js",
   "compatibility_date": "2025-09-01",
   "workers_dev": true,
