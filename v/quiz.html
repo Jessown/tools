@@ -38,23 +38,38 @@ input[type=text]:focus{outline:0;border-color:#ffd43b}
 .rvi.o .n{background:#2E9E6A}.rvi.x .n{background:#C0392B}.rvi .ca{color:#8ce99a;font-size:13.5px}
 .note{font-size:13px;color:#999;text-align:center;word-break:keep-all}
 .stt{font-size:12px;color:#777;text-align:center;min-height:16px}
+.intro{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:14px 16px;line-height:1.7;white-space:pre-wrap;word-break:keep-all;max-height:50vh;overflow:auto}
+.agr{display:flex;gap:10px;align-items:center;font-size:17px;font-weight:700;padding:12px 4px;cursor:pointer}.agr input{width:22px;height:22px;accent-color:#ffd43b}
+body.anti .main{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}body.anti .main input{-webkit-user-select:text;user-select:text}
+.wm{position:fixed;inset:-50%;pointer-events:none;z-index:5;opacity:.07;transform:rotate(-24deg);font-size:22px;font-weight:900;line-height:70px;word-spacing:60px;overflow:hidden;white-space:normal;color:#fff}
+.warn{position:fixed;left:12px;right:12px;bottom:14px;background:#ff8c42;color:#111;font-weight:800;border-radius:12px;padding:12px 14px;z-index:8;text-align:center}
 .zoom{position:fixed;inset:0;background:rgba(0,0,0,.95);display:flex;align-items:center;justify-content:center;z-index:9}.zoom img{max-width:100%;max-height:100%}
 </style></head><body>
 <div class="w"><div class="top"><span id="tn">퀴즈</span><span id="tme"></span></div><div class="main" id="m"><div class="sub">연결하는 중…</div></div><div class="stt" id="st"></div></div>
 <script>
 var API = 'https://api.sseuktool.com', WSA = 'wss://api.sseuktool.com';
 var ID = (new URLSearchParams(location.search).get('id') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+var AG = false, AWAY = 0, AWSENT = 0, ANTI = false, WM = '';
 var LK = 'sseuk_qz2_' + ID, ME = null, S = null, WS = null, PAPER = null, ANS = {}, CUR = 0, VIEW = '', LIVEA = {}, sending = false, clkT = 0, retry = 0, pingT = 0, GONE = false;
 var C = ['#2F6FD6', '#E0762B', '#2E9E6A', '#8B5CC4', '#C2477F'], MK = ['①', '②', '③', '④', '⑤'];
 var BL = /_{3,}|\[\s*\]|\(\s*\)|（\s*）/g;
 function $(s) { return document.getElementById(s); }
+/* 사람마다 섞기: 이름표(pid)로 정해진 순서라 새로고침해도 그대로 */
+function rng(seed) { var h = 1779033703; for (var i = 0; i < seed.length; i++) { h = Math.imul(h ^ seed.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return function () { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
+function perm(n, r) { var a = []; for (var i = 0; i < n; i++) a.push(i); for (var k = n - 1; k > 0; k--) { var j = Math.floor(r() * (k + 1)), t = a[k]; a[k] = a[j]; a[j] = t; } return a; }
+var ORDER = null; /* 문제지: 보이는 순서 → 원래 문제 번호 */
+function prepPaper() {
+  var qs = PAPER.qs, r = rng(ID + ':' + (ME ? ME.pid : ''));
+  ORDER = qs.length && qs[0].sq ? perm(qs.length, r) : qs.map(function (q, i) { return i; });
+  qs.forEach(function (q, i) { if (q.shuf && q.opts) q._perm = perm(q.opts.length, rng(ID + ':' + (ME ? ME.pid : '') + ':' + i)); });
+}
 function $$(s) { return [].slice.call(document.querySelectorAll(s)); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function plain(s) { return String(s || '').replace(/<\/?[ub]>/g, ''); }
 function st(t) { $('st').textContent = t || ''; }
 function load(k, d) { try { return JSON.parse(localStorage.getItem(LK + k) || 'null') || d; } catch (e) { return d; } }
 function save(k, v) { try { localStorage.setItem(LK + k, JSON.stringify(v)); } catch (e) {} }
-ME = load('_me', null); ANS = load('_ans', {}); LIVEA = load('_live', {});
+ME = load('_me', null); ANS = load('_ans', {}); LIVEA = load('_live', {}); AG = load('_ag', false); AWAY = load('_aw', 0);
 function fmt(t, c) { return esc(t || '').replace(/&lt;(\/?)(u|b)&gt;/g, '<$1$2>').replace(/\n/g, '<br>').replace(BL, function () { c.n++; return '<span class="bl">' + (c.num ? c.n : '&nbsp;') + '</span>'; }); }
 function qBlock(q, withImg) {
   var c = { n: 0, num: q.type === 'blank' && (q.nbl || 0) > 1 }, p = q.psg ? '<div class="psg">' + fmt(q.psg, c) + '</div>' : '', t = q.text ? '<div class="q">' + fmt(q.text, c) + '</div>' : '';
@@ -69,7 +84,7 @@ function inputs(q, cur) {
   var h = '';
   if (q.type === 'mc') {
     var two = q.opts.every(function (t) { return plain(t).length <= 8; });
-    h += (q.multi ? '<div class="note">정답이 여러 개예요 · 모두 고르세요</div>' : '') + '<div class="ops' + (two ? ' two' : '') + '">' + q.opts.map(function (t, j) { var on = cur != null && [].concat(cur).indexOf(j) >= 0; return '<button class="op' + (on ? ' on' : '') + '" type="button" data-j="' + j + '" style="background:' + C[j] + '"><span class="k">' + MK[j] + '</span><span>' + fmt(t, { n: 0 }) + '</span></button>'; }).join('') + '</div>';
+    h += (q.multi ? '<div class="note">정답이 여러 개예요 · 모두 고르세요</div>' : '') + '<div class="ops' + (two ? ' two' : '') + '">' + (q._perm || q.opts.map(function (t, k) { return k; })).map(function (j, pos) { var t = q.opts[j], on = cur != null && [].concat(cur).indexOf(j) >= 0; return '<button class="op' + (on ? ' on' : '') + '" type="button" data-j="' + j + '" style="background:' + C[pos] + '"><span class="k">' + MK[pos] + '</span><span>' + fmt(t, { n: 0 }) + '</span></button>'; }).join('') + '</div>';
   } else if (q.type === 'ox') h += '<div class="ox">' + ['O', 'X'].map(function (v, j) { return '<button class="op' + (cur === v ? ' on' : '') + '" type="button" data-v="' + v + '" style="background:' + (j ? '#D64545' : '#2F6FD6') + '">' + v + '</button>'; }).join('') + '</div>';
   else if (q.type === 'blank') { var n = q.nbl || 1; for (var b = 0; b < n; b++) h += '<input type="text" class="bi" maxlength="30" value="' + esc((cur || [])[b] || '') + '" placeholder="' + (n > 1 ? (b + 1) + '번 빈칸' : '정답') + '" autocomplete="off">'; }
   else h += '<input type="text" id="sa" maxlength="40" value="' + esc(cur || '') + '" placeholder="정답을 써 주세요" autocomplete="off">';
@@ -83,7 +98,7 @@ function bindInputs(q, get, set) {
 }
 function ansText(q, a) {
   if (a == null || (Array.isArray(a) && !a.length)) return '';
-  if (q.type === 'mc') return [].concat(a).map(function (j) { return MK[j] + ' ' + plain((q.opts || [])[j] || ''); }).join(', ');
+  if (q.type === 'mc') return [].concat(a).map(function (j) { return MK[q._perm ? q._perm.indexOf(j) : j] + ' ' + plain((q.opts || [])[j] || ''); }).join(', ');
   if (q.type === 'blank') return [].concat(a).map(function (x, i) { return ((q.nbl || 1) > 1 ? (i + 1) + ') ' : '') + (x || '—'); }).join('  ');
   return String(a);
 }
@@ -102,7 +117,7 @@ function tickClock() {
 function connect() {
   if (GONE) return; try { if (WS) { WS.onclose = null; WS.close(); } } catch (e) {}
   var ws = WS = new WebSocket(WSA + '/quiz/' + ID + '/ws?role=p');
-  ws.onopen = function () { retry = 0; st(''); if (ME) send({ t: 'join', pid: ME.pid, tok: ME.tok }); else joinForm(); clearInterval(pingT); pingT = setInterval(function () { send({ t: 'ping' }); }, 25000); };
+  ws.onopen = function () { retry = 0; st(''); if (ME) { send({ t: 'join', pid: ME.pid, tok: ME.tok }); if (AWAY) send({ t: 'away', n: AWAY }); } else joinForm(); clearInterval(pingT); pingT = setInterval(function () { send({ t: 'ping' }); }, 25000); };
   ws.onmessage = function (e) { var m; try { m = JSON.parse(e.data); } catch (x) { return; } onMsg(m); };
   ws.onclose = function () { clearInterval(pingT); if (GONE) return; retry++; st('연결이 끊겼습니다. 다시 연결하는 중…'); setTimeout(connect, Math.min(5000, 500 * retry)); };
 }
@@ -124,8 +139,33 @@ function joinForm(msg) {
 }
 
 /* ---------- 화면 ---------- */
+function antiSetup() {
+  ANTI = !!(S && S.anti); document.body.classList.toggle('anti', ANTI);
+  var w = document.querySelector('.wm');
+  if (ANTI && ME && WM !== ME.name) { WM = ME.name; if (!w) { w = document.createElement('div'); w.className = 'wm'; document.body.appendChild(w); } var t = esc(ME.name) + ' · '; w.innerHTML = new Array(240).join(t); }
+  if (!ANTI && w) w.remove();
+}
+function solving() { return S && ((S.mode === 'paper' && S.ph === 'paper' && !S.submitted) || (S.mode === 'live' && S.ph === 'q')); }
+['copy', 'cut', 'contextmenu'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (ANTI && !(e.target && e.target.tagName === 'INPUT' && ev !== 'contextmenu')) e.preventDefault(); }); });
+document.addEventListener('paste', function (e) { if (ANTI) { e.preventDefault(); warn('붙여넣기는 막혀 있어요. 직접 써 주세요.'); } });
+function warn(t) { var x = document.querySelector('.warn'); if (!x) { x = document.createElement('div'); x.className = 'warn'; document.body.appendChild(x); } x.textContent = t; clearTimeout(warn.t); warn.t = setTimeout(function () { x.remove(); }, 4000); }
+document.addEventListener('visibilitychange', function () {
+  if (!ANTI || !solving()) return;
+  if (document.hidden) { AWAY++; save('_aw', AWAY); }
+  else { send({ t: 'away', n: AWAY }); warn('푸는 중에 화면을 나간 기록이 남았어요 (' + AWAY + '회)'); }
+});
+function introScreen() {
+  VIEW = 'intro'; var m = $('m'); m.className = 'main top0';
+  m.innerHTML = '<div class="big" style="font-size:22px">시작 전 안내</div>' + (S.intro ? '<div class="intro">' + esc(S.intro) + '</div>' : '') +
+    (S.anti ? '<div class="note">이 퀴즈는 푸는 중에 다른 앱·탭으로 나가면 기록이 남고, 복사·붙여넣기가 막혀 있어요.</div>' : '') +
+    (S.agree ? '<label class="agr"><input type="checkbox" id="agc"> ' + esc(S.agree) + '</label>' : '') +
+    '<button class="go" type="button" id="agb"' + (S.agree ? ' disabled' : '') + '>' + (S.agree ? '동의하고 계속' : '확인했어요') + '</button>';
+  if (S.agree) $('agc').onchange = function () { $('agb').disabled = !this.checked; };
+  $('agb').onclick = function () { AG = true; save('_ag', true); if (S.agree) send({ t: 'agree' }); render(); };
+}
 function render() {
-  if (!S || !ME) return; head(); var m = $('m');
+  if (!S || !ME) return; head(); antiSetup(); var m = $('m');
+  if ((S.intro || S.agree) && !AG && !(S.agree && S.agreed) && S.ph !== 'result' && S.ph !== 'end') return introScreen();
   if (S.ph === 'lobby') { VIEW = 'lobby'; m.className = 'main'; m.innerHTML = '<div class="big">참가 완료!</div><div class="sub"><b style="color:#fff">' + esc(ME.name) + '</b> 님, 앞 화면에 이름이 보이면 성공입니다.<br>시작을 기다려 주세요.</div>'; return; }
   if (S.mode === 'paper') return renderPaper();
   return renderLive();
@@ -136,21 +176,22 @@ function renderPaper() {
   if (S.ph === 'paper') {
     if (S.submitted) return paperDone();
     if (!PAPER) { $('m').className = 'main'; $('m').innerHTML = '<div class="sub">문제지를 받는 중…</div>'; return getPaper(renderPaper); }
+    if (!ORDER) prepPaper();
     if (VIEW === 'review') return review();
     if (VIEW !== 'paper') CUR = Math.min(CUR, PAPER.qs.length - 1);
     return paperQ();
   }
-  if (S.ph === 'result' || S.ph === 'end') { if (!PAPER) return getPaper(paperResult); return paperResult(); }
+  if (S.ph === 'result' || S.ph === 'end') { if (!PAPER) return getPaper(paperResult); if (!ORDER) prepPaper(); return paperResult(); }
 }
 function answered(i) { var a = ANS[i]; return a != null && !(Array.isArray(a) && !a.some(function (x) { return x !== '' && x != null; })); }
 function paperQ() {
-  var qs = PAPER.qs, q = qs[CUR], n = qs.length, done = qs.filter(function (x, i) { return answered(i); }).length, m = $('m');
+  var qs = PAPER.qs, oi = ORDER[CUR], q = qs[oi], n = qs.length, done = qs.filter(function (x, i) { return answered(i); }).length, m = $('m');
   m.className = 'main top0'; VIEW = 'paper';
-  m.innerHTML = '<div class="dots">' + qs.map(function (x, i) { return '<button type="button" data-go="' + i + '" class="' + (answered(i) ? 'done ' : '') + (i === CUR ? 'cur' : '') + '">' + (i + 1) + '</button>'; }).join('') + '</div>' +
-    '<div class="note">' + (CUR + 1) + ' / ' + n + '번 · 답한 문제 ' + done + '개</div>' + qBlock(q, true) + inputs(q, ANS[CUR]) +
-    '<div class="row"><button class="go sec" type="button" id="pv"' + (CUR ? '' : ' disabled') + '>← 이전</button>' + (CUR < n - 1 ? '<button class="go" type="button" id="nx">다음 →</button>' : '<button class="go" type="button" class="rvb" data-rv="1">검토하기</button>') + '</div>' +
+  m.innerHTML = '<div class="dots">' + ORDER.map(function (o, k) { return '<button type="button" data-go="' + k + '" class="' + (answered(o) ? 'done ' : '') + (k === CUR ? 'cur' : '') + '">' + (k + 1) + '</button>'; }).join('') + '</div>' +
+    '<div class="note">' + (CUR + 1) + ' / ' + n + '번 · 답한 문제 ' + done + '개</div>' + qBlock(q, true) + inputs(q, ANS[oi]) +
+    '<div class="row"><button class="go sec" type="button" id="pv"' + (CUR ? '' : ' disabled') + '>← 이전</button>' + (CUR < n - 1 ? '<button class="go" type="button" id="nx">다음 →</button>' : '<button class="go" type="button" data-rv="1">검토하기</button>') + '</div>' +
     (CUR < n - 1 ? '<button class="go sec" type="button" data-rv="1">다 풀었어요 · 검토하기</button>' : '');
-  bindInputs(q, function () { return ANS[CUR]; }, function (v) { ANS[CUR] = v; save('_ans', ANS); var d = document.querySelector('.dots [data-go="' + CUR + '"]'); if (d) d.classList.toggle('done', answered(CUR)); });
+  bindInputs(q, function () { return ANS[oi]; }, function (v) { ANS[oi] = v; save('_ans', ANS); var d = document.querySelector('.dots [data-go="' + CUR + '"]'); if (d) d.classList.toggle('done', answered(oi)); });
   $$('[data-go]').forEach(function (b) { b.onclick = function () { CUR = +b.dataset.go; paperQ(); window.scrollTo(0, 0); }; });
   $('pv').onclick = function () { if (CUR) { CUR--; paperQ(); window.scrollTo(0, 0); } };
   if ($('nx')) $('nx').onclick = function () { CUR++; paperQ(); window.scrollTo(0, 0); };
@@ -160,7 +201,7 @@ function review() {
   var qs = PAPER.qs, miss = qs.filter(function (x, i) { return !answered(i); }).length, m = $('m');
   m.className = 'main top0'; VIEW = 'review';
   m.innerHTML = '<div class="big" style="font-size:22px">답 검토</div><div class="sub">문제를 누르면 돌아가서 고칠 수 있어요.' + (miss ? '<br><b style="color:#ff8787">안 푼 문제 ' + miss + '개</b>' : '<br>모두 풀었어요!') + '</div>' +
-    '<div class="rv">' + qs.map(function (q, i) { var a = ansText(q, ANS[i]); return '<button class="rvi" type="button" data-go="' + i + '"><span class="n">' + (i + 1) + '</span><span class="t"><small>' + esc(plain(q.text || q.psg || '')) + '</small><span class="a' + (a ? '' : ' none') + '">' + (a ? esc(a) : '안 풀었어요') + '</span></span></button>'; }).join('') + '</div>' +
+    '<div class="rv">' + ORDER.map(function (oi, k) { var q = qs[oi], a = ansText(q, ANS[oi]); return '<button class="rvi" type="button" data-go="' + k + '"><span class="n">' + (k + 1) + '</span><span class="t"><small>' + esc(plain(q.text || q.psg || '')) + '</small><span class="a' + (a ? '' : ' none') + '">' + (a ? esc(a) : '안 풀었어요') + '</span></span></button>'; }).join('') + '</div>' +
     '<button class="go" type="button" id="fin">최종 제출하기</button><div class="note">제출하면 답을 바꿀 수 없어요.</div>';
   $$('[data-go]').forEach(function (b) { b.onclick = function () { CUR = +b.dataset.go; paperQ(); window.scrollTo(0, 0); }; });
   $('fin').onclick = function () { if (miss && !confirm('안 푼 문제가 ' + miss + '개 있어요. 그래도 제출할까요?')) return; submitPaper(); };
@@ -173,8 +214,9 @@ function submitPaper() {
 }
 function autoSubmit() { if (!S || S.submitted || !PAPER) return; submitPaper(); }
 function paperDone() { VIEW = 'done'; $('m').className = 'main'; $('m').innerHTML = '<div class="big">제출 완료 ✓</div><div class="sub">수고하셨습니다! 결과가 나오면 이 화면에 보여요.</div>'; }
-function myList(qs, key, res, getA, emptyTxt) {
-  return '<div class="big" style="font-size:19px;margin-top:6px">내 답 확인</div><div class="rv">' + qs.map(function (q, i) { var ok = res ? res[i] : 0, a = getA(q, i); return '<div class="rvi ' + (ok ? 'o' : 'x') + '"><span class="n">' + (i + 1) + '</span><span class="t"><small>' + esc(plain(q.text || q.psg || '')) + '</small><span class="a' + (a ? '' : ' none') + '">' + (ok ? '✓ ' : '✗ ') + (a ? esc(a) : emptyTxt) + '</span>' + (ok ? '' : '<span class="ca">정답: ' + esc(key[i] || '') + '</span>') + '</span></div>'; }).join('') + '</div>';
+function myList(qs, key, res, getA, emptyTxt, order) {
+  var ka = S.ka || [];
+  return '<div class="big" style="font-size:19px;margin-top:6px">내 답 확인</div><div class="rv">' + (order || qs.map(function (q, i) { return i; })).map(function (i, k) { var q = qs[i], ok = res ? res[i] : 0, a = getA(q, i), kt = ka[i] ? ansText(q, ka[i]) : (key[i] || ''); return '<div class="rvi ' + (ok ? 'o' : 'x') + '"><span class="n">' + (k + 1) + '</span><span class="t"><small>' + esc(plain(q.text || q.psg || '')) + '</small><span class="a' + (a ? '' : ' none') + '">' + (ok ? '✓ ' : '✗ ') + (a ? esc(a) : emptyTxt) + '</span>' + (ok ? '' : '<span class="ca">정답: ' + esc(kt) + '</span>') + '</span></div>'; }).join('') + '</div>';
 }
 function ranks(me) {
   var h = me ? '<div class="res" style="color:#ffd43b">' + me[1] + '등</div><div class="sub">' + me[0] + '점 · 참가 ' + (S.nplay || '') + '명</div>' : '<div class="sub">제출하지 않아서 점수가 없어요.</div>';
@@ -184,7 +226,7 @@ function ranks(me) {
 function paperResult() {
   VIEW = 'result'; var m = $('m'); m.className = 'main top0';
   var h = '<div class="big">' + (S.ph === 'end' ? '퀴즈 끝!' : '결과') + '</div>' + ranks(S.me);
-  if (S.key && PAPER) h += myList(PAPER.qs, S.key, S.res, function (q, i) { return ansText(q, ANS[i]); }, '안 풀었어요');
+  if (S.key && PAPER) h += myList(PAPER.qs, S.key, S.res, function (q, i) { return ansText(q, ANS[i]); }, '안 풀었어요', ORDER);
   m.innerHTML = h;
 }
 /* === 실시간 방식: 진행자가 넘기는 문제를 고르고 「제출하기」 === */

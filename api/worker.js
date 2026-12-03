@@ -18,7 +18,7 @@ export default {
       const body = await req.json().catch(() => null); if (!body) return json(req, { err: 'bad' }, 400);
       const id = rid(6), key = rid(24, 'abcdefghijkmnpqrstuvwxyz23456789');
       const stub = env.QUIZ.get(env.QUIZ.idFromName(id));
-      const r = await stub.fetch('https://do/init', { method: 'POST', body: JSON.stringify({ id, key, name: String(body.name || '퀴즈').slice(0, 60), mode: body.mode === 'live' ? 'live' : 'paper', paper: body.paper || null, time: +body.time || 0 }) });
+      const r = await stub.fetch('https://do/init', { method: 'POST', body: JSON.stringify({ id, key, name: String(body.name || '퀴즈').slice(0, 60), mode: body.mode === 'live' ? 'live' : 'paper', paper: body.paper || null, time: +body.time || 0, intro: String(body.intro || '').slice(0, 3000), agree: body.agree ? String(body.agree).slice(0, 80) : '', anti: !!body.anti }) });
       if (!r.ok) return json(req, { err: 'init' }, 500);
       return json(req, { id, key, url: 'https://sseuktool.com/v/quiz.html?id=' + id });
     }
@@ -50,7 +50,7 @@ export class QuizRoom {
     if (what === 'init') {
       const b = await req.json(); await this.ctx.storage.deleteAll();
       const paper = b.paper || null, n = paper && paper.qs ? paper.qs.length : 0;
-      this.S = { meta: { id: b.id, key: b.key, name: b.name, mode: b.mode, n, time: b.time, at: Date.now(), closed: false }, players: {}, state: { v: 1, ph: 'lobby', i: -1 }, subs: {}, resp: {} };
+      this.S = { meta: { id: b.id, key: b.key, name: b.name, mode: b.mode, n, time: b.time, intro: b.intro || '', agree: b.agree || '', anti: !!b.anti, at: Date.now(), closed: false }, players: {}, state: { v: 1, ph: 'lobby', i: -1 }, subs: {}, resp: {} };
       /* 문제지(정답 빼고)는 문제마다 따로 저장 (한 칸 크기 제한 때문) */
       if (paper) { for (let i = 0; i < n; i++) await this.ctx.storage.put('q' + i, paper.qs[i]); }
       await this.save('meta'); await this.save('players'); await this.save('state'); await this.save('subs');
@@ -78,10 +78,11 @@ export class QuizRoom {
   hosts() { return this.ctx.getWebSockets('host'); }
   toHosts(o) { for (const w of this.hosts()) this.send(w, o); }
   names() { const o = {}; for (const k in this.S.players) o[k] = this.S.players[k].n; return o; }
+  flags() { const o = {}; for (const k in this.S.players) { const p = this.S.players[k]; o[k] = { ag: !!p.ag, aw: p.aw || 0 }; } return o; }
   /* 참여자에게 보낼 상태: 내 점수만 골라서 */
   pState(pid) {
-    const s = this.S.state, out = { v: s.v, ph: s.ph, i: s.i, n: s.n, name: this.S.meta.name, mode: this.S.meta.mode, q: s.q || null, el: Date.now() - (s.t0 || Date.now()), me: (s.sc && s.sc[pid]) || null, top: s.top || null, nplay: s.nplay, end: s.end || 0, now: Date.now() };
-    if (s.ph === 'rev' || s.ph === 'rank' || s.ph === 'end' || s.ph === 'result') { out.ans = s.ans; out.res = s.res && s.res[pid] ? s.res[pid] : null; out.key = s.key || null; }
+    const s = this.S.state, out = { v: s.v, ph: s.ph, i: s.i, n: s.n, name: this.S.meta.name, mode: this.S.meta.mode, q: s.q || null, el: Date.now() - (s.t0 || Date.now()), me: (s.sc && s.sc[pid]) || null, top: s.top || null, nplay: s.nplay, end: s.end || 0, now: Date.now(), intro: this.S.meta.intro || '', agree: this.S.meta.agree || '', anti: !!this.S.meta.anti, agreed: !!(this.S.players[pid] && this.S.players[pid].ag) };
+    if (s.ph === 'rev' || s.ph === 'rank' || s.ph === 'end' || s.ph === 'result') { out.ans = s.ans; out.res = s.res && s.res[pid] ? s.res[pid] : null; out.key = s.key || null; out.ka = s.ka || null; }
     if (this.S.meta.mode === 'paper') out.submitted = !!this.S.subs[pid];
     return out;
   }
@@ -92,7 +93,7 @@ export class QuizRoom {
     const at = ws.deserializeAttachment() || {};
     if (m.t === 'ping') return this.send(ws, { t: 'pong', at: Date.now() });
     if (at.role === 'host') {
-      if (m.t === 'hello') return this.send(ws, { t: 'snap', players: this.names(), resp: S.resp, subs: S.subs, state: S.state });
+      if (m.t === 'hello') return this.send(ws, { t: 'snap', players: this.names(), flags: this.flags(), resp: S.resp, subs: S.subs, state: S.state });
       if (m.t === 'state') {
         const s = m.s || {}, cur = S.state; s.v = (cur.v || 0) + 1;
         s.t0 = (s.ph === 'q' && (cur.ph !== 'q' || cur.i !== s.i)) || (s.ph === 'paper' && cur.ph !== 'paper') ? Date.now() : (cur.t0 || Date.now());
@@ -114,13 +115,15 @@ export class QuizRoom {
         const used = new Set(Object.values(S.players).map(x => x.n)); let nm = name, k = 2; while (used.has(nm)) nm = name + ' ' + (k++);
         do { pid = rid(8, 'abcdefghjkmnpqrstuvwxyz23456789'); } while (S.players[pid]);
         S.players[pid] = { n: nm, k: rid(16) }; await this.save('players');
-        this.toHosts({ t: 'players', players: this.names() });
+        this.toHosts({ t: 'players', players: this.names(), flags: this.flags() });
       }
       ws.serializeAttachment({ role: 'p', pid });
       this.send(ws, { t: 'joined', pid, tok: S.players[pid].k, name: S.players[pid].n });
       return this.send(ws, { t: 'state', s: this.pState(pid) });
     }
     const pid = at.pid; if (!pid || !S.players[pid]) return this.send(ws, { t: 'err', err: 'who' });
+    if (m.t === 'agree') { S.players[pid].ag = true; await this.save('players'); this.toHosts({ t: 'flag', pid, ag: true, aw: S.players[pid].aw || 0 }); return this.send(ws, { t: 'state', s: this.pState(pid) }); }
+    if (m.t === 'away') { const n = Math.min(999, Math.max(S.players[pid].aw || 0, +m.n || 0)); if (n !== (S.players[pid].aw || 0)) { S.players[pid].aw = n; await this.save('players'); this.toHosts({ t: 'flag', pid, ag: !!S.players[pid].ag, aw: n }); } return; }
     if (m.t === 'ans' && S.meta.mode === 'live') {
       const s = S.state; if (s.ph !== 'q' || s.i !== +m.i) return this.send(ws, { t: 'ansr', ok: false, closed: true, i: m.i });
       const el = Date.now() - (s.t0 || 0), lim = s.q && s.q.time ? s.q.time * 1000 + 2500 : 0;
