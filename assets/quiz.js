@@ -353,6 +353,172 @@
     show();
   };
 
+  /* ---------- QR 실시간 퀴즈 (2단계) ---------- */
+  var L = null;
+  function api(fn, args) { return window.toolApi(fn, args); }
+  function norm(s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); }
+  function grade(q, a) {
+    if (a == null) return false;
+    if (q.type === 'mc') { var x = [].concat(a).map(Number).sort().join(','), y = q.ans.slice().sort().join(','); return x === y; }
+    if (q.type === 'ox') return a === q.ans[0];
+    if (q.type === 'short') return q.ans.some(function (v) { return norm(v) === norm(a); });
+    if (q.type === 'blank') { var n = (q.text.match(BL) || []).length; return n > 0 && [].concat(a).length >= n && q.blanks.slice(0, n).every(function (acc, i) { return (acc || []).some(function (v) { return norm(v) === norm([].concat(a)[i]); }); }); }
+    return false;
+  }
+  function pts(q, ms) {
+    if (L.mode === 'count') return 1;
+    var lim = q.time > 0 ? q.time * 1000 : 20000;
+    return Math.round(1000 * (1 - 0.5 * Math.min(1, ms / lim)));
+  }
+  function ranked() { return Object.keys(L.pl).map(function (pid) { var s = L.sc[pid] || { s: 0, ok: 0 }; return { pid: pid, n: L.pl[pid], s: s.s, ok: s.ok }; }).sort(function (a, b) { return b.s - a.s || b.ok - a.ok || (a.n < b.n ? -1 : 1); }); }
+  function scMap(lastI) {
+    var R = ranked(), out = {}, rank = 0, prev = null;
+    R.forEach(function (r, k) { if (prev === null || r.s !== prev) { rank = k + 1; prev = r.s; } var s = L.sc[r.pid] || {}; var last = lastI == null ? -1 : (s.last && s.last.i === lastI ? (s.last.ok ? 1 : 0) : -1); out[r.pid] = [r.s, rank, last, s.last && s.last.i === lastI ? s.last.g : 0]; });
+    return out;
+  }
+  function phoneQ(q) {
+    var o = { type: q.type, text: q.text, time: q.time || 0, media: !!q.media };
+    if (q.type === 'mc') { o.opts = q.opts.map(function (x) { return x.text || ''; }); o.multi = q.ans.length > 1; o.media = o.media || q.opts.some(function (x) { return x.media; }); }
+    if (q.type === 'blank') o.nbl = (q.text.match(BL) || []).length;
+    return o;
+  }
+  function lset(s) { return api('qzSet', [L.id, L.key, s]).then(function (r) { if (r && r.gone) throw new Error('퀴즈방이 닫혔습니다'); return r; }); }
+  function qrURL(url) { return (window.qrReady || (window.qrReady = loadScript(window.QRLIB || 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'))).then(function () { var q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createDataURL(10, 2); }); }
+  var lcss = document.createElement('style');
+  lcss.textContent = '.qzlob{display:flex;gap:4vw;align-items:center;justify-content:center;flex-wrap:wrap}.qzlob img{width:min(34vw,46vh);background:#fff;border-radius:16px;padding:10px;image-rendering:pixelated}' +
+    '.qzlobr{max-width:560px}.qzlobr .u{font-size:clamp(16px,1.8vw,26px);color:#ccc;word-break:break-all}.qzlobr .c{font-size:clamp(40px,6vw,90px);font-weight:900;letter-spacing:.08em;color:#ffd43b}' +
+    '.qznames{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;max-height:30vh;overflow:auto}.qznames span{background:rgba(255,255,255,.12);border-radius:99px;padding:6px 14px;font-size:clamp(14px,1.5vw,20px);font-weight:700;animation:qzin .3s}' +
+    '@keyframes qzin{from{transform:scale(.6);opacity:0}}.qzcnt{font-size:clamp(16px,1.8vw,26px);font-weight:800;color:#8ce99a}' +
+    '.qzpi .cn{margin-left:auto;font-size:.9em;font-weight:900;background:rgba(0,0,0,.28);border-radius:99px;padding:2px 12px;opacity:0}.qzp.rev .qzpi .cn{opacity:1}' +
+    '.qzrk{width:min(900px,90vw);display:grid;gap:1.2vh}.qzrk div{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.08);border-radius:12px;padding:1.4vh 18px;font-size:clamp(18px,2.4vw,34px);font-weight:800;animation:qzin .4s both}' +
+    '.qzrk div b{margin-left:auto;color:#ffd43b}.qzrk div i{font-style:normal;width:1.6em;color:#aaa}.qzrk div.g1{background:#ffd43b;color:#111}.qzrk div.g1 b,.qzrk div.g1 i{color:#111}' +
+    '.qzsetb{background:#fff;color:#111;border-radius:14px;padding:22px;max-width:420px;width:100%}.qzsetb h3{margin:0 0 12px}.qzsetb label{display:flex;gap:8px;align-items:flex-start;padding:10px;border:1.5px solid #e4e4e4;border-radius:10px;margin-bottom:8px;cursor:pointer}' +
+    '.qzsetb label small{display:block;color:#666;font-weight:400}.qzsetb .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}';
+  document.head.appendChild(lcss);
+  var liveBtn = document.createElement('button'); liveBtn.className = 'btn pri'; liveBtn.type = 'button'; liveBtn.id = 'qzLive'; liveBtn.textContent = '▶ QR 실시간 퀴즈'; $('#qzPlay').insertAdjacentElement('afterend', liveBtn); $('#qzPlay').classList.remove('pri');
+  liveBtn.onclick = function () {
+    if (!Q.qs.length) return tst('먼저 문제를 만들어 주세요');
+    var bad = Q.qs.map(function (q, i) { return problems(q).length ? i + 1 : 0; }).filter(Boolean);
+    if (bad.length) return tst('확인이 필요한 문제가 있습니다: ' + bad.join(', ') + '번 (실시간 퀴즈는 정답이 모두 있어야 채점됩니다)');
+    flush();
+    var w = document.createElement('div'); w.className = 'qzlib';
+    w.innerHTML = '<div class="qzsetb"><h3>QR 실시간 퀴즈</h3><label><input type="radio" name="qzm" value="speed" checked><span><b>빨리 맞힐수록 점수 더</b><small>정답이면 500~1000점 · 빨리 낼수록 높음 (카훗 방식)</small></span></label><label><input type="radio" name="qzm" value="count"><span><b>맞힌 개수</b><small>정답 하나에 1점 · 속도는 상관없음</small></span></label><div class="row"><button class="btn" type="button" data-x="1">취소</button><button class="btn pri" type="button" data-go="1">퀴즈방 열기</button></div></div>';
+    w.onclick = function (e) { var d = e.target.dataset || {}; if (e.target === w || d.x) return w.remove(); if (d.go) { var m = $('input[name=qzm]:checked', w).value; w.remove(); openLive(m); } };
+    document.body.appendChild(w);
+  };
+  function openLive(mode) {
+    tst('퀴즈방을 여는 중…');
+    api('qzOpen', [Q.name || '퀴즈']).then(function (r) {
+      L = { id: r.id, key: r.key, url: r.url, mode: mode, pl: {}, sc: {}, resp: [], i: -1, ph: 'lobby', poll: 0, tm: 0, busy: false };
+      var w = document.createElement('div'); w.className = 'qzp'; L.el = w;
+      w.innerHTML = '<div class="qzpt"><b>' + esc(Q.name || '퀴즈') + '</b><span class="qzpn">참가 대기</span><span class="sp"></span><span class="qzcnt" id="qzlC"></span><span class="qzps" style="font-size:22px;font-weight:800;color:#ffd43b"></span><button type="button" id="qzlFs" title="전체화면">⛶</button><button type="button" id="qzlX">✕ 끝내기</button></div><div class="qztm" style="visibility:hidden"><i></i></div><div class="qzpb"></div><div class="qzpf"><button type="button" id="qzlN" class="pri">시작하기</button></div>';
+      document.body.appendChild(w);
+      try { w.requestFullscreen && w.requestFullscreen().catch(function () {}); } catch (e) {}
+      $('#qzlFs').onclick = function () { try { document.fullscreenElement ? document.exitFullscreen() : w.requestFullscreen(); } catch (e) {} };
+      $('#qzlX').onclick = function () { if (L.ph !== 'end' && !confirm('퀴즈를 끝낼까요? 참여자 화면도 닫힙니다.')) return; liveClose(); };
+      $('#qzlN').onclick = liveNext;
+      L.key2 = function (e) { if (/INPUT|TEXTAREA/.test((e.target || {}).tagName)) return; if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); liveNext(); } };
+      document.addEventListener('keydown', L.key2);
+      qrURL(r.url).then(function (src) { lobby(src); }).catch(function () { lobby(''); });
+      L.poll = setInterval(livePoll, 1600);
+    }).catch(function (e) { tst('퀴즈방을 열지 못했습니다' + (e && e.message ? ': ' + e.message : '')); });
+  }
+  function lobby(src) {
+    L.qr = src;
+    $('.qzpb', L.el).innerHTML = '<div class="qzlob">' + (src ? '<img src="' + src + '" alt="QR">' : '') + '<div class="qzlobr"><div class="qzpq" style="text-align:left;font-size:clamp(22px,2.8vw,40px)">휴대폰으로 QR을 찍고<br>이름을 쓰면 참가!</div><div class="u">' + esc(L.url.replace(/^https:\/\//, '')) + '</div><div class="c">' + esc(L.id) + '</div><div class="qznames" id="qzlNm"></div></div></div>';
+    names();
+  }
+  function names() { var b = $('#qzlNm'); var ks = Object.keys(L.pl); if (b) b.innerHTML = ks.length ? ks.map(function (k) { return '<span>' + esc(L.pl[k]) + '</span>'; }).join('') : '<span style="opacity:.5">아직 아무도 없어요</span>'; $('#qzlC').textContent = L.ph === 'q' ? '' : '참가 ' + ks.length + '명'; $('#qzlN').textContent = L.ph === 'lobby' ? '시작하기 (' + ks.length + '명)' : $('#qzlN').textContent; }
+  function livePoll() {
+    if (!L || L.busy) return; L.busy = true;
+    api('qzPull', [L.id, L.key, L.ph === 'q' ? L.i : -1]).then(function (r) {
+      L.busy = false; if (!r || r.gone) return;
+      var before = Object.keys(L.pl).length; L.pl = r.players || {}; if (Object.keys(L.pl).length !== before) names();
+      if (L.ph === 'q') { L.resp[L.i] = r.r || {}; var n = Object.keys(L.resp[L.i]).length, m = Object.keys(L.pl).length; $('#qzlC').textContent = '응답 ' + n + ' / ' + m; if (m && n >= m && !L.allT) L.allT = setTimeout(liveReveal, 900); }
+    }, function () { L.busy = false; });
+  }
+  function liveShowQ() {
+    var q = Q.qs[L.i], w = L.el; w.classList.remove('rev');
+    $('.qzpn', w).textContent = (L.i + 1) + ' / ' + Q.qs.length + ' · ' + TYPES[q.type];
+    var body = '<div class="qzpq">' + qText(q) + '</div>' + (q.media ? '<div class="qzpm">' + mediaPlay(q.media, true) + '</div>' : '');
+    if (q.type === 'mc') { var n = q.opts.length; body += '<div class="qzpo ' + (n === 3 ? 'n3' : n === 5 ? 'n5' : '') + '">' + q.opts.map(function (o, j) { return '<div class="qzpi' + (q.ans.indexOf(j) >= 0 ? ' ok' : '') + '" style="background:' + OPC[j] + '"><span class="k">' + MARK[j] + '</span><span class="c">' + (o.text ? '<span>' + esc(o.text) + '</span>' : '') + mediaPlay(o.media) + '</span><span class="cn" data-cn="' + j + '"></span></div>'; }).join('') + '</div>'; }
+    if (q.type === 'ox') body += '<div class="qzpox">' + ['O', 'X'].map(function (v, j) { return '<div class="' + (q.ans[0] === v ? 'ok' : '') + '" style="background:' + OXC[j] + ';flex-direction:column"><span>' + v + '</span><span class="cn" data-cn="' + v + '" style="font-size:.18em;opacity:0"></span></div>'; }).join('') + '</div>';
+    if (q.type !== 'mc' && q.type !== 'ox') body += '<div class="qzpa">' + esc(ansText(q)) + '</div>';
+    body += '<div class="qzpa" id="qzlRate" style="font-size:clamp(16px,2vw,28px);color:#fff"></div>' + (q.exp ? '<div class="qzpe">' + esc(q.exp) + '</div>' : '');
+    $('.qzpb', w).innerHTML = body;
+    var au = $('audio[data-auto]', w); if (au) { try { au.play().catch(function () {}); } catch (e) {} }
+    clearInterval(L.tm); var bar = $('.qztm', w), fill = $('.qztm i', w);
+    if (q.time > 0) { bar.style.visibility = ''; var end = Date.now() + q.time * 1000; var tick = function () { var left = Math.max(0, end - Date.now()); fill.style.width = (left / (q.time * 1000) * 100) + '%'; bar.classList.toggle('low', left < 5000); $('.qzps', w).textContent = Math.ceil(left / 1000) + '초'; if (!left) { clearInterval(L.tm); beep(); setTimeout(liveReveal, 1500); } }; tick(); L.tm = setInterval(tick, 250); }
+    else { bar.style.visibility = 'hidden'; $('.qzps', w).textContent = ''; }
+    $('#qzlN').textContent = '정답 공개'; $('#qzlC').textContent = '응답 0 / ' + Object.keys(L.pl).length;
+  }
+  function liveNext() {
+    if (!L || L.lock) return;
+    if (L.ph === 'lobby' || L.ph === 'rank') {
+      if (L.ph === 'lobby' && !Object.keys(L.pl).length && !confirm('아직 참가자가 없습니다. 그래도 시작할까요?')) return;
+      if (L.i >= Q.qs.length - 1) return liveEnd();
+      L.lock = true; L.i++; L.ph = 'q'; L.allT = 0; L.resp[L.i] = {};
+      liveShowQ();
+      lset({ ph: 'q', i: L.i, n: Q.qs.length, q: phoneQ(Q.qs[L.i]), nplay: Object.keys(L.pl).length, sc: scMap(null) }).then(function () { L.lock = false; }, function (e) { L.lock = false; tst(e.message); });
+      return;
+    }
+    if (L.ph === 'q') return liveReveal();
+    if (L.ph === 'rev') return liveRank();
+    if (L.ph === 'end') return liveClose();
+  }
+  function liveReveal() {
+    if (!L || L.ph !== 'q') return; clearTimeout(L.allT); clearInterval(L.tm); L.ph = 'rev'; L.lock = true;
+    api('qzPull', [L.id, L.key, L.i]).then(function (r) { if (r && r.r) { L.resp[L.i] = r.r; L.pl = r.players || L.pl; } }, function () {}).then(function () {
+      var q = Q.qs[L.i], R = L.resp[L.i] || {}, cnt = {}, okN = 0, tot = 0;
+      Object.keys(R).forEach(function (pid) {
+        var a = R[pid][0], ms = R[pid][1], ok = grade(q, a), g = ok ? pts(q, ms) : 0; tot++;
+        if (ok) okN++;
+        var s = L.sc[pid] || (L.sc[pid] = { s: 0, ok: 0 }); s.s += g; if (ok) s.ok++; s.last = { i: L.i, ok: ok, g: g };
+        [].concat(a).forEach(function (v) { cnt[v] = (cnt[v] || 0) + 1; });
+      });
+      var w = L.el; w.classList.add('rev'); $('.qzps', w).textContent = '';
+      $$('[data-cn]', w).forEach(function (e) { var k = e.dataset.cn; e.textContent = (cnt[k] || 0) + '명'; e.style.opacity = 1; });
+      $('#qzlRate').textContent = tot ? '정답 ' + okN + '명 / 응답 ' + tot + '명 (' + Math.round(okN * 100 / tot) + '%)' : '응답이 없습니다';
+      $$('audio', w).forEach(function (a) { a.pause(); });
+      $('#qzlN').textContent = '순위 보기 →';
+      return lset({ ph: 'rev', i: L.i, n: Q.qs.length, q: phoneQ(q), ans: ansText(q), sc: scMap(L.i), nplay: Object.keys(L.pl).length });
+    }).then(function () { L.lock = false; }, function (e) { L.lock = false; tst(e.message); });
+  }
+  function rankHTML(R, k) { return '<div class="qzrk">' + R.slice(0, k).map(function (r, i) { return '<div class="' + (i === 0 ? 'g1' : '') + '" style="animation-delay:' + (i * .08) + 's"><i>' + (i + 1) + '</i>' + esc(r.n) + '<b>' + r.s.toLocaleString() + (L.mode === 'count' ? '개' : '점') + '</b></div>'; }).join('') + '</div>'; }
+  function liveRank() {
+    L.ph = 'rank'; L.lock = true; var R = ranked(); $('#qzlC').textContent = '참가 ' + R.length + '명'; $('#qzlC').textContent = '참가 ' + R.length + '명';
+    $('.qzpn', L.el).textContent = (L.i + 1) + ' / ' + Q.qs.length + ' · 순위'; $('.qztm', L.el).style.visibility = 'hidden';
+    $('.qzpb', L.el).innerHTML = '<div class="qzpq">지금 순위</div>' + (R.length ? rankHTML(R, 5) : '<div class="qzpe" style="opacity:1">참가자가 없습니다</div>');
+    $('#qzlN').textContent = L.i >= Q.qs.length - 1 ? '최종 결과 →' : '다음 문제 →';
+    lset({ ph: 'rank', i: L.i, n: Q.qs.length, sc: scMap(L.i), top: R.slice(0, 5).map(function (r) { return [r.n, r.s]; }), nplay: R.length }).then(function () { L.lock = false; }, function (e) { L.lock = false; tst(e.message); });
+  }
+  function liveEnd() {
+    L.ph = 'end'; var R = ranked();
+    $('.qzpn', L.el).textContent = '최종 결과'; $('#qzlC').textContent = '참가 ' + R.length + '명';
+    $('.qzpb', L.el).innerHTML = '<div class="qzpend">🏆 최종 순위</div>' + (R.length ? rankHTML(R, 10) : '') + '<div class="qzpf" style="padding:0"><button type="button" id="qzlXl">결과 엑셀로 저장</button></div>';
+    $('#qzlN').textContent = '끝내기';
+    $('#qzlXl').onclick = liveXlsx;
+    lset({ ph: 'end', i: L.i, n: Q.qs.length, sc: scMap(null), top: R.slice(0, 10).map(function (r) { return [r.n, r.s]; }), nplay: R.length }).catch(function () {});
+  }
+  function liveXlsx() {
+    xlsx().then(function (X) {
+      var R = ranked(), wb = X.utils.book_new();
+      var s1 = [['순위', '이름', L.mode === 'count' ? '맞힌 개수' : '점수', '맞힌 문제 수', '문제 수']].concat(R.map(function (r, i) { return [i + 1, r.n, r.s, r.ok, Q.qs.length]; }));
+      var s2 = [['번호', '형식', '문제', '정답', '응답 수', '정답 수', '정답률(%)']].concat(Q.qs.map(function (q, i) { var Rr = L.resp[i] || {}, ks = Object.keys(Rr), ok = ks.filter(function (k) { return grade(q, Rr[k][0]); }).length; return [i + 1, TYPES[q.type], q.text, ansText(q).replace(/^정답: /, ''), ks.length, ok, ks.length ? Math.round(ok * 100 / ks.length) : '']; }));
+      var s3h = ['이름'].concat(Q.qs.map(function (q, i) { return (i + 1) + '번'; }));
+      var s3 = [s3h].concat(R.map(function (r) { return [r.n].concat(Q.qs.map(function (q, i) { var a = (L.resp[i] || {})[r.pid]; if (!a) return ''; var v = [].concat(a[0]).map(function (x) { return q.type === 'mc' ? (+x + 1) : x; }).join(q.type === 'mc' ? ',' : ' / '); return (grade(q, a[0]) ? 'O ' : 'X ') + v; })); }));
+      X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(s1), '순위'); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(s2), '문제별'); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(s3), '응답 상세');
+      var d = new Date(); X.writeFile(wb, fname(Q.name) + '_결과_' + (d.getMonth() + 1) + '월' + d.getDate() + '일.xlsx');
+    }).catch(function () { tst('엑셀을 만들지 못했습니다'); });
+  }
+  function liveClose() {
+    if (!L) return; clearInterval(L.poll); clearInterval(L.tm); clearTimeout(L.allT);
+    api('qzClose', [L.id, L.key]).catch(function () {});
+    $$('audio', L.el).forEach(function (a) { a.pause(); });
+    try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+    document.removeEventListener('keydown', L.key2); L.el.remove(); L = null;
+  }
+
   /* ---------- 시작: 마지막으로 쓰던 퀴즈 이어서 ---------- */
   listQ().then(function (L) { if (L[0] && !Q.qs.length) { Q = L[0]; draw(); } else draw(); }).catch(function () { draw(); });
   window.addEventListener('beforeunload', flush);
