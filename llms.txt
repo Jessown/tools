@@ -22,6 +22,7 @@
 ## 진행 · 참여
 
 - [온라인 칠판 (전자칠판·판서)](https://sseuktool.com/chalk.html): 설치 없이 바로 쓰는 무료 온라인 칠판. 펜·형광펜·글상자·레이저 포인터, PDF·PPT·사진 띄우고 판서, 전자칠판·태블릿 지원, 휴대폰으로 함께 보기. 바로 쓰기: https://sseuktool.com/tools.html?m=chalk
+- [퀴즈 만들기 (QR 문제지·실시간 퀴즈)](https://sseuktool.com/quiz.html): 엑셀 양식으로 문제를 한꺼번에 만들고, 참여자는 QR을 찍어 휴대폰으로 문제지처럼 풀고 한 번에 제출합니다. 객관식·O/X·주관식·빈칸, 그림·지문·배점, 자동 채점과 순위, 결과 엑셀 저장. 바로 쓰기: https://sseuktool.com/tools.html?m=quiz
 - [실시간 투표·설문 (QR 응답)](https://sseuktool.com/vote.html): 질문을 만들고 투표를 시작하면 QR이 나옵니다. 참여자는 로그인 없이 휴대폰으로 응답하고, 결과가 바로 그래프·단어 구름으로 나옵니다. 엑셀 저장. 바로 쓰기: https://sseuktool.com/tools.html?m=vote
 - [다국어 실시간 공지 (자동 번역)](https://sseuktool.com/notice.html): 한국어로 공지를 쓰면 참여자 휴대폰에 각자 고른 언어(베트남어·중국어·영어·필리핀어 등 15개)로 번역되어 바로 보입니다. 다문화·외국인 행사에. 바로 쓰기: https://sseuktool.com/tools.html?m=notice
 - [큰 화면 타이머·스톱워치](https://sseuktool.com/timer.html): 회의·수업·활동 시간을 큰 화면으로 보여 주는 타이머와 스톱워치. 전체화면, 끝나면 알림 소리. 바로 쓰기: https://sseuktool.com/tools.html?m=timer
