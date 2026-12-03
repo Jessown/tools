@@ -1,0 +1,10 @@
+{
+  // 쓱툴 API 서버 (Cloudflare Workers) · api.sseuktool.com
+  "name": "sseuktool-api",
+  "main": "worker.js",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": true,
+  "routes": [{ "pattern": "api.sseuktool.com", "custom_domain": true }],
+  "durable_objects": { "bindings": [{ "name": "QUIZ", "class_name": "QuizRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["QuizRoom"] }]
+}
