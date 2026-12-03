@@ -382,7 +382,7 @@ main{padding-top:20px}
 </style><meta name="theme-color" content="#111111"><script>(function(){if(/[?&]m=chalk\b/.test(location.search)){var l=document.createElement('link');l.rel='manifest';l.href='/chalk.webmanifest';document.head.appendChild(l);}if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});})();</script>
 </head><body>
 <header><b><a href="./" id="siteHome" style="color:inherit;text-decoration:none">도구함</a></b>
-  <select id="toolSel" aria-label="도구 선택"><optgroup label="사진"><option value="mosaic">모자이크·가리기</option><option value="bgrm">배경 지우기 (누끼)</option><option value="resize">사진 용량 줄이기</option><option value="px">사진 크기 변경 (픽셀)</option></optgroup><optgroup label="문서"><option value="scan">문서 반듯하게 펴기</option><option value="conv">파일 형식 바꾸기</option></optgroup><optgroup label="만들기"><option value="qr">QR 생성기</option><option value="sheet">사진 대지 만들기</option><option value="tag">명찰 만들기</option></optgroup><optgroup label="추첨·게임"><option value="wheel">돌림판</option><option value="ladder">사다리타기</option><option value="lotto">공 추첨기</option></optgroup><optgroup label="진행"><option value="timer">타이머/스톱워치</option><option value="chalk">칠판</option><option value="vote">실시간 투표·설문</option><option value="notice">다국어 실시간 공지</option></optgroup></select>
+  <select id="toolSel" aria-label="도구 선택"><optgroup label="사진"><option value="mosaic">모자이크·가리기</option><option value="bgrm">배경 지우기 (누끼)</option><option value="resize">사진 용량 줄이기</option><option value="px">사진 크기 변경 (픽셀)</option></optgroup><optgroup label="문서"><option value="scan">문서 반듯하게 펴기</option><option value="conv">파일 형식 바꾸기</option></optgroup><optgroup label="만들기"><option value="qr">QR 생성기</option><option value="sheet">사진 대지 만들기</option><option value="tag">명찰 만들기</option></optgroup><optgroup label="추첨·게임"><option value="wheel">돌림판</option><option value="ladder">사다리타기</option><option value="lotto">공 추첨기</option></optgroup><optgroup label="진행"><option value="timer">타이머/스톱워치</option><option value="chalk">칠판</option><option value="vote">실시간 투표·설문</option><option value="notice">다국어 실시간 공지</option><option value="quiz">퀴즈</option></optgroup></select>
   <nav class="tgs"><span class="tg"><span class="tl">사진</span><button class="tab" data-m="mosaic" type="button">모자이크·가리기</button><button class="tab" data-m="resize" type="button">사진 줄이기</button></span><span class="tg"><span class="tl">만들기</span><button class="tab" data-m="qr" type="button">QR 생성기</button></span><span class="tg"><span class="tl">추첨·게임</span><button class="tab" data-m="wheel" type="button">돌림판</button><button class="tab" data-m="ladder" type="button">사다리타기</button><button class="tab" data-m="lotto" type="button">공 추첨기</button></span><span class="tg"><span class="tl">진행</span><button class="tab" data-m="timer" type="button">타이머/스톱워치</button><button class="tab" data-m="chalk" type="button">칠판</button></span></nav>
 </header>
 <main>
@@ -602,6 +602,7 @@ main{padding-top:20px}
       <div class="shpv" id="shPv"></div>
     </div>
   </section>
+  <section class="card" id="sec-quiz" hidden></section>
   <section class="card" id="sec-tag" hidden>
     <div class="tgh"><b>1</b> 명단 붙여넣기 <span class="sub">엑셀·구글시트에서 칸을 그대로 복사해 붙여 넣으세요. 한 줄이 명찰 한 장, 칸마다 명찰의 한 줄이 됩니다 (최대 3칸).</span></div>
     <textarea id="tgIn" rows="7" spellcheck="false" placeholder="소속	이름	역할&#10;1모둠	김하늘	모둠장&#10;1모둠	이바다&#10;2모둠	박산들	모둠장"></textarea>
@@ -3786,6 +3787,12 @@ if (new URLSearchParams(location.search).get('m') === 'conv') setMode('conv');
       'Ctrl+Z 되돌리기 · Ctrl+Y 다시 하기 · ←/→ 앞뒤 쪽 · Ctrl+P 인쇄.',
       'Ctrl+S 저장 · Ctrl+Shift+S 다른 이름으로 저장 · Ctrl+O 열기. 보관함에 폴더를 만들어 정리할 수 있고, .chalk 파일로 USB에 옮겨 다른 컴퓨터에서 열 수 있습니다. 펜 즐겨찾기도 함께 저장됩니다.',
       '☰ 메뉴의 「넣기」로 사진·PDF·PPT를 칠판에 펼칠 수 있습니다. PPT 모양이 다르면 파워포인트에서 PDF로 저장해 넣으세요.']],
+    ['quiz', '퀴즈', [
+      '「① 엑셀 양식 받기」로 양식을 받아 한 줄에 문제 하나씩 쓰고 「② 채운 양식 올리기」를 누르면 문제가 한꺼번에 만들어집니다.',
+      '형식은 객관식(보기 2~5개, 정답 여러 개 가능)·O/X·주관식·빈칸 채우기입니다. 빈칸은 문제 글에 ___ (밑줄 3개)로 표시합니다.',
+      '그림·소리는 문제를 만든 뒤 문제·보기 옆 「+ 그림」「+ 소리」로 붙입니다. 보기를 글 없이 그림이나 소리만으로 만들 수도 있습니다.',
+      '「▶ 화면 퀴즈 시작」: 큰 화면에 문제 → 제한 시간 → 「정답 공개」 → 「다음 문제」. 스페이스바·→ 키로도 넘깁니다.',
+      '만든 퀴즈는 이 브라우저에 자동 저장되고 「보관함」에서 다시 엽니다. 다른 PC로 옮길 때는 「파일로 내보내기」(.quiz)를 쓰세요.']],
     ['vote', '실시간 투표·설문', [
       '질문을 만들고 「투표 시작」을 누르면 QR이 나옵니다. 참여자는 로그인 없이 휴대폰으로 응답합니다.',
       '「다음 질문」을 누르면 같은 QR로 계속 묻습니다. 「결과 저장」으로 엑셀 파일을 받습니다.']],
@@ -4236,4 +4243,14 @@ if (new URLSearchParams(location.search).get('m') === 'conv') setMode('conv');
   if (new URLSearchParams(location.search).get('m') === 'tag') setMode('tag');
 })();
 </script>
+<script>/* 퀴즈 등록 */
+(function () {
+  if (!document.getElementById('sec-quiz')) return;
+  TITLES.quiz = '퀴즈';
+  DESC.quiz = '엑셀 양식으로 문제를 한꺼번에 만들고, 그림·소리를 붙여 큰 화면에서 퀴즈를 진행합니다. 객관식·O/X·주관식·빈칸 채우기.';
+  var PREV = setMode; setMode = function (m) { var r = PREV.apply(this, arguments); var s = document.getElementById('sec-quiz'); if (s) s.hidden = MODE !== 'quiz'; if (MODE === 'quiz') document.getElementById('desc').textContent = DESC.quiz; return r; };
+  if (new URLSearchParams(location.search).get('m') === 'quiz') setMode('quiz');
+})();
+</script>
+<script src="assets/quiz.js"></script>
 <script src="assets/stat.js" defer></script></body></html>
