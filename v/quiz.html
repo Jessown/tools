@@ -14,7 +14,8 @@ body{margin:0;background:#101014;color:#fff;font:16px/1.5 system-ui,-apple-syste
 .big{font-size:26px;font-weight:900;text-align:center;line-height:1.35;word-break:keep-all}
 .sub{color:#aaa;text-align:center;font-size:15px;word-break:keep-all}
 .q{font-size:19px;font-weight:700;line-height:1.45;word-break:keep-all;background:rgba(255,255,255,.06);border-radius:12px;padding:12px 14px}
-.q .bl{display:inline-block;min-width:2.2em;border-bottom:2px solid #ffd43b;color:#ffd43b;text-align:center;margin:0 2px}
+.psg{font-size:16px;line-height:1.65;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px 14px;max-height:38vh;overflow:auto;word-break:keep-all}.ar{background:#2E9E6A;color:#fff;border-radius:6px;padding:1px 10px;font-weight:800;font-size:12px}
+.q .bl,.psg .bl{display:inline-block;min-width:2.2em;border-bottom:2px solid #ffd43b;color:#ffd43b;text-align:center;margin:0 2px}
 input[type=text]{width:100%;font:inherit;font-size:19px;padding:14px;border-radius:12px;border:2px solid #333;background:#1c1c22;color:#fff}
 input[type=text]:focus{outline:0;border-color:#ffd43b}
 .go{width:100%;font:inherit;font-size:19px;font-weight:800;padding:16px;border-radius:12px;border:0;background:#ffd43b;color:#111;cursor:pointer}
@@ -50,7 +51,9 @@ function joinForm(msg) {
   $('jb').onclick = go; $('nm').onkeydown = function (e) { if (e.key === 'Enter') go(); }; $('nm').focus();
 }
 function gone() { STOP = true; $('m').innerHTML = '<div class="big">퀴즈가 끝났거나<br>찾을 수 없습니다</div><div class="sub">QR을 다시 찍어 주세요.</div>'; }
-function qHtml(q) { var n = 0; return esc(q.text || '').replace(/\n/g, '<br>').replace(/_{3,}|\[\s*\]/g, function () { n++; return '<span class="bl">' + n + '</span>'; }); }
+var BL = /_{3,}|\[\s*\]|\(\s*\)|（\s*）/g;
+function fmt(t, c) { return esc(t || '').replace(/&lt;(\/?)(u|b)&gt;/g, '<$1$2>').replace(/\n/g, '<br>').replace(BL, function () { c.n++; return '<span class="bl">' + c.n + '</span>'; }); }
+function qHtml(q) { var c = { n: 0 }, p = q.psg ? '<div class="psg">' + fmt(q.psg, c) + '</div>' : '', t = q.text ? '<div class="q">' + fmt(q.text, c) + '</div>' : ''; return t + p; } /* 빈칸 번호: 지문 → 문제 순서 (진행 화면·정답과 같게) */
 function timer(q) {
   clearInterval(tmT); if (!q || !q.time) return '';
   var end = Date.now() + Math.max(0, q.time * 1000 - (S.el || 0));
@@ -76,9 +79,9 @@ function render() {
   if (S.ph === 'lobby') { $('m').innerHTML = '<div class="big">참가 완료!</div><div class="sub"><b style="color:#fff">' + esc(ME.name) + '</b> 님, 앞 화면에 이름이 보이면 성공입니다.<br>시작을 기다려 주세요.</div>'; return; }
   if (S.ph === 'q') {
     if (SENT[S.i]) return waitSent();
-    var h = '<div class="note">' + (S.i + 1) + ' / ' + S.n + '번</div>' + timer(q) + (q.text ? '<div class="q">' + qHtml(q) + '</div>' : '');
+    var h = '<div class="note">' + (S.i + 1) + ' / ' + S.n + '번</div>' + timer(q) + (q.area ? '<div class="note" style="text-align:left"><span class="ar">' + esc(q.area) + '</span></div>' : '') + qHtml(q);
     if (q.type === 'mc') {
-      h += (q.multi ? '<div class="note">정답이 여러 개예요 · 모두 고르고 「보내기」</div>' : '') + '<div class="ops' + (q.opts.every(function (t) { return !t; }) ? '' : q.opts.some(function (t) { return t.length > 14; }) ? ' one' : '') + '" id="ops">' + q.opts.map(function (t, j) { return '<button class="op" type="button" data-j="' + j + '" style="background:' + C[j] + '"><span class="k">' + MK[j] + '</span><span>' + esc(t) + '</span></button>'; }).join('') + '</div>';
+      h += (q.multi ? '<div class="note">정답이 여러 개예요 · 모두 고르고 「보내기」</div>' : '') + '<div class="ops' + (q.opts.every(function (t) { return !t; }) ? '' : q.opts.some(function (t) { return t.replace(/<\/?[ub]>/g, '').length > 14; }) ? ' one' : '') + '" id="ops">' + q.opts.map(function (t, j) { return '<button class="op" type="button" data-j="' + j + '" style="background:' + C[j] + '"><span class="k">' + MK[j] + '</span><span>' + fmt(t, { n: 0 }) + '</span></button>'; }).join('') + '</div>';
       if (q.multi) h += '<button class="go" id="sb" type="button" disabled>보내기</button>';
       if (q.media) h += '<div class="note">그림·소리는 앞 화면을 보세요</div>';
     } else if (q.type === 'ox') h += '<div class="ox"><button class="op" type="button" data-v="O" style="background:#2F6FD6">O</button><button class="op" type="button" data-v="X" style="background:#D64545">X</button></div>';
