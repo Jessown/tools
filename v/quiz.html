@@ -70,6 +70,10 @@ function st(t) { $('st').textContent = t || ''; }
 function load(k, d) { try { return JSON.parse(localStorage.getItem(LK + k) || 'null') || d; } catch (e) { return d; } }
 function save(k, v) { try { localStorage.setItem(LK + k, JSON.stringify(v)); } catch (e) {} }
 ME = load('_me', null); ANS = load('_ans', {}); LIVEA = load('_live', {}); AG = load('_ag', false); AWAY = load('_aw', 0);
+/* 문제별 기록 (부정행위 방지가 켜졌을 때만): 화면에 보인 시간, 그 문제에서 나간 횟수·시간 */
+var TM = load('_tm', {}), AWQ = load('_awq', {}), AWMS = load('_awms', {}), curQ = null, curT0 = 0, hidQ = null, hidT0 = 0;
+function qEnter(oi) { qLeave(); if (!ANTI) return; curQ = oi; curT0 = Date.now(); }
+function qLeave() { if (curQ != null && curT0) { TM[curQ] = (TM[curQ] || 0) + (Date.now() - curT0); save('_tm', TM); } curQ = null; curT0 = 0; }
 function fmt(t, c) { return esc(t || '').replace(/&lt;(\/?)(u|b)&gt;/g, '<$1$2>').replace(/\n/g, '<br>').replace(BL, function () { c.n++; return '<span class="bl">' + (c.num ? c.n : '&nbsp;') + '</span>'; }); }
 function qBlock(q, withImg) {
   var c = { n: 0, num: q.type === 'blank' && (q.nbl || 0) > 1 }, p = q.psg ? '<div class="psg">' + fmt(q.psg, c) + '</div>' : '', t = q.text ? '<div class="q">' + fmt(q.text, c) + '</div>' : '';
@@ -151,13 +155,18 @@ document.addEventListener('paste', function (e) { if (ANTI) { e.preventDefault()
 function warn(t) { var x = document.querySelector('.warn'); if (!x) { x = document.createElement('div'); x.className = 'warn'; document.body.appendChild(x); } x.textContent = t; clearTimeout(warn.t); warn.t = setTimeout(function () { x.remove(); }, 4000); }
 document.addEventListener('visibilitychange', function () {
   if (!ANTI || !solving()) return;
-  if (document.hidden) { AWAY++; save('_aw', AWAY); }
-  else { send({ t: 'away', n: AWAY }); warn('푸는 중에 화면을 나간 기록이 남았어요 (' + AWAY + '회)'); }
+  if (document.hidden) {
+    AWAY++; save('_aw', AWAY);
+    if (curQ != null) { var q0 = curQ; qLeave(); curQ = q0; hidQ = q0; hidT0 = Date.now(); AWQ[q0] = (AWQ[q0] || 0) + 1; save('_awq', AWQ); }
+  } else {
+    if (hidQ != null) { AWMS[hidQ] = (AWMS[hidQ] || 0) + (Date.now() - hidT0); save('_awms', AWMS); curT0 = Date.now(); hidQ = null; }
+    send({ t: 'away', n: AWAY }); warn('푸는 중에 화면을 나간 기록이 남았어요 (' + AWAY + '회)');
+  }
 });
 function introScreen() {
   VIEW = 'intro'; var m = $('m'); m.className = 'main top0';
   m.innerHTML = '<div class="big" style="font-size:22px">시작 전 안내</div>' + (S.intro ? '<div class="intro">' + esc(S.intro) + '</div>' : '') +
-    (S.anti ? '<div class="note">이 퀴즈는 푸는 중에 다른 앱·탭으로 나가면 기록이 남고, 복사·붙여넣기가 막혀 있어요.</div>' : '') +
+    (S.anti ? '<div class="intro" style="border-color:#ff8c42">⚠ 이 퀴즈는 <b>문제별 풀이 시간</b>과 <b>화면을 나간 기록</b>(다른 앱·탭·검색·번역기·AI)이 진행자에게 전달돼요. 복사·붙여넣기도 막혀 있어요.</div>' : '') +
     (S.agree ? '<label class="agr"><input type="checkbox" id="agc"> ' + esc(S.agree) + '</label>' : '') +
     '<button class="go" type="button" id="agb"' + (S.agree ? ' disabled' : '') + '>' + (S.agree ? '동의하고 계속' : '확인했어요') + '</button>';
   if (S.agree) $('agc').onchange = function () { $('agb').disabled = !this.checked; };
@@ -165,7 +174,7 @@ function introScreen() {
 }
 function render() {
   if (!S || !ME) return; head(); antiSetup(); var m = $('m');
-  if ((S.intro || S.agree) && !AG && !(S.agree && S.agreed) && S.ph !== 'result' && S.ph !== 'end') return introScreen();
+  if ((S.intro || S.agree || S.anti) && !AG && !(S.agree && S.agreed) && S.ph !== 'result' && S.ph !== 'end') return introScreen();
   if (S.ph === 'lobby') { VIEW = 'lobby'; m.className = 'main'; m.innerHTML = '<div class="big">참가 완료!</div><div class="sub"><b style="color:#fff">' + esc(ME.name) + '</b> 님, 앞 화면에 이름이 보이면 성공입니다.<br>시작을 기다려 주세요.</div>'; return; }
   if (S.mode === 'paper') return renderPaper();
   return renderLive();
@@ -191,6 +200,7 @@ function paperQ() {
     '<div class="note">' + (CUR + 1) + ' / ' + n + '번 · 답한 문제 ' + done + '개</div>' + qBlock(q, true) + inputs(q, ANS[oi]) +
     '<div class="row"><button class="go sec" type="button" id="pv"' + (CUR ? '' : ' disabled') + '>← 이전</button>' + (CUR < n - 1 ? '<button class="go" type="button" id="nx">다음 →</button>' : '<button class="go" type="button" data-rv="1">검토하기</button>') + '</div>' +
     (CUR < n - 1 ? '<button class="go sec" type="button" data-rv="1">다 풀었어요 · 검토하기</button>' : '');
+  qEnter(oi);
   bindInputs(q, function () { return ANS[oi]; }, function (v) { ANS[oi] = v; save('_ans', ANS); var d = document.querySelector('.dots [data-go="' + CUR + '"]'); if (d) d.classList.toggle('done', answered(oi)); });
   $$('[data-go]').forEach(function (b) { b.onclick = function () { CUR = +b.dataset.go; paperQ(); window.scrollTo(0, 0); }; });
   $('pv').onclick = function () { if (CUR) { CUR--; paperQ(); window.scrollTo(0, 0); } };
@@ -198,6 +208,7 @@ function paperQ() {
   $$('[data-rv]').forEach(function (b) { b.onclick = function () { VIEW = 'review'; review(); window.scrollTo(0, 0); }; });
 }
 function review() {
+  qLeave();
   var qs = PAPER.qs, miss = qs.filter(function (x, i) { return !answered(i); }).length, m = $('m');
   m.className = 'main top0'; VIEW = 'review';
   m.innerHTML = '<div class="big" style="font-size:22px">답 검토</div><div class="sub">문제를 누르면 돌아가서 고칠 수 있어요.' + (miss ? '<br><b style="color:#ff8787">안 푼 문제 ' + miss + '개</b>' : '<br>모두 풀었어요!') + '</div>' +
@@ -207,8 +218,8 @@ function review() {
   $('fin').onclick = function () { if (miss && !confirm('안 푼 문제가 ' + miss + '개 있어요. 그래도 제출할까요?')) return; submitPaper(); };
 }
 function submitPaper() {
-  if (sending || !PAPER) return; var qs = PAPER.qs, a = qs.map(function (q, i) { return answered(i) ? ANS[i] : null; });
-  if (!send({ t: 'submit', a: a, types: qs.map(function (q) { return q.type; }) })) return st('연결 중입니다. 잠시 뒤 다시 눌러 주세요');
+  if (sending || !PAPER) return; qLeave(); var qs = PAPER.qs, a = qs.map(function (q, i) { return answered(i) ? ANS[i] : null; }), arr = function (o) { return qs.map(function (q, i) { return o[i] || 0; }); };
+  if (!send({ t: 'submit', a: a, types: qs.map(function (q) { return q.type; }), tm: arr(TM), aw: arr(AWQ), awms: arr(AWMS) })) return st('연결 중입니다. 잠시 뒤 다시 눌러 주세요');
   sending = true; if ($('fin')) { $('fin').disabled = true; $('fin').textContent = '제출하는 중…'; }
   setTimeout(function () { if (sending) { sending = false; if ($('fin')) { $('fin').disabled = false; $('fin').textContent = '다시 제출하기'; } } }, 8000);
 }

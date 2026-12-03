@@ -138,7 +138,8 @@ export class QuizRoom {
       if (S.subs[pid]) return this.send(ws, { t: 'subr', ok: true, again: true });
       if (s.end && Date.now() > s.end + 5000) return this.send(ws, { t: 'subr', ok: false, late: true });
       const types = m.types || [], a = (m.a || []).slice(0, 200).map((x, i) => clean(types[i], x));
-      S.subs[pid] = { a, ms: Date.now() - (s.t0 || Date.now()) }; await this.save('subs');
+      const nums = (x) => (Array.isArray(x) ? x : []).slice(0, 200).map(v => Math.max(0, Math.min(36e5, Math.round(+v || 0))));
+      S.subs[pid] = { a, ms: Date.now() - (s.t0 || Date.now()), tm: nums(m.tm), aw: nums(m.aw), awms: nums(m.awms) }; await this.save('subs'); /* tm: 문제별 머문 시간, aw·awms: 문제별 화면 이탈 횟수·시간(ms) */
       this.toHosts({ t: 'sub', pid, sub: S.subs[pid] });
       return this.send(ws, { t: 'subr', ok: true });
     }

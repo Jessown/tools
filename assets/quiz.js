@@ -475,7 +475,7 @@
       '<div class="qzsg"><b>시작 전 안내</b><textarea id="qsIntro" rows="5" placeholder="예: 퀴즈 규칙&#10;1. 휴대폰 검색·번역기·AI 사용 금지&#10;2. 다른 사람과 답을 나누지 않기&#10;3. 제출하면 고칠 수 없어요">' + esc(Q.intro || '') + '</textarea>' +
       '<label class="qzck"><input type="checkbox" id="qsAg"' + (Q.agreeOn ? ' checked' : '') + '> 동의해야 시작할 수 있게</label><input type="text" id="qsAgT" value="' + esc(Q.agreeText || AGREE0) + '" maxlength="80" placeholder="' + AGREE0 + '"' + (Q.agreeOn ? '' : ' disabled') + '><small>참여자 휴대폰에 안내가 먼저 뜨고, 체크해야 문제로 넘어가요. 진행 화면 대기실에도 안내가 보여요.</small></div>' +
       '<div class="qzsg"><b>순서 섞기</b><label class="qzck"><input type="checkbox" id="qsSQ"' + (Q.shuffleQ ? ' checked' : '') + '> 문제 순서 섞기</label><label class="qzck"><input type="checkbox" id="qsSO"' + (Q.shuffle ? ' checked' : '') + '> 객관식 보기 순서 섞기</label><small>문제지 방식은 사람마다 다르게 섞여 옆 사람과 번호로 답을 맞추기 어려워요. 화면·실시간 퀴즈는 시작할 때 한 번 섞어요.</small></div>' +
-      '<div class="qzsg"><b>부정행위 방지 (QR 퀴즈)</b><label class="qzck"><input type="checkbox" id="qsAnti"' + (Q.anti ? ' checked' : '') + '> 켜기</label><small>· 푸는 중에 다른 앱·탭으로 나가면 횟수를 기록해 진행 화면 이름 옆에 ⚠로 보여요 (결과 엑셀에도)<br>· 문제 글 복사·길게 눌러 선택하기, 답 칸에 붙여넣기를 막아요<br>· 문제 위에 참여자 이름을 옅게 겹쳐 캡처를 해도 누구 것인지 보여요</small></div>' +
+      '<div class="qzsg"><b>부정행위 방지 (QR 퀴즈)</b><label class="qzck"><input type="checkbox" id="qsAnti"' + (Q.anti ? ' checked' : '') + '> 켜기</label><small>· 푸는 중에 다른 앱·탭으로 나가면 횟수를 기록해 진행 화면 이름 옆에 ⚠로 보여요<br>· 문제지 방식: <b>문제별 풀이 시간·이탈</b>을 기록해 의심 문제를 찾아 줘요 (결과 화면 「이탈·의심 기록 보기」, 엑셀 「시간·이탈」 시트)<br>· 참여자에게 기록된다는 안내가 먼저 떠서 미리 막는 효과도 있어요<br>· 문제 글 복사·길게 눌러 선택하기, 답 칸에 붙여넣기를 막아요<br>· 문제 위에 참여자 이름을 옅게 겹쳐 캡처를 해도 누구 것인지 보여요</small></div>' +
       '<div class="row"><button class="btn" type="button" data-x="1">닫기</button><button class="btn pri" type="button" data-ok="1">저장</button></div></div>';
     w.addEventListener('change', function (e) { if (e.target.id === 'qsAg') $('#qsAgT', w).disabled = !e.target.checked; });
     w.onclick = function (e) { var d = e.target.dataset || {}; if (e.target === w || d.x) return w.remove(); if (d.ok) { Q.intro = $('#qsIntro', w).value.trim().slice(0, 3000); Q.agreeOn = $('#qsAg', w).checked; Q.agreeText = $('#qsAgT', w).value.trim() || AGREE0; Q.shuffleQ = $('#qsSQ', w).checked; Q.shuffle = $('#qsSO', w).checked; Q.anti = $('#qsAnti', w).checked; touch(); draw(); w.remove(); tst('설정을 저장했습니다'); } };
@@ -643,7 +643,7 @@
     var paper = { qs: Q.qs.map(function (q) { var o = phoneQ(q, mode === 'paper'); if (mode === 'paper' && ORIG.shuffle && q.type === 'mc' && q.opts.length >= 3) o.shuf = 1; if (mode === 'paper' && ORIG.shuffleQ) o.sq = 1; return o; }) };
     fetch(API + '/quiz/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: Q.name || '퀴즈', mode: mode, paper: paper, time: mode === 'paper' ? Math.round(min * 60) : 0, intro: (ORIG || Q).intro || '', agree: (ORIG || Q).agreeOn ? ((ORIG || Q).agreeText || AGREE0) : '', anti: !!(ORIG || Q).anti }) })
       .then(function (r) { if (!r.ok) throw new Error('서버 응답 ' + r.status); return r.json(); }).then(function (r) {
-        L = { agreeOn: !!(ORIG || Q).agreeOn, fl: {}, unit: score === 'count' && Q.qs.every(function (q) { return (q.pt == null ? 1 : q.pt) === 1; }) ? '개' : '점', id: r.id, key: r.key, url: r.url, mode: mode, score: score, min: min, pl: {}, sc: {}, resp: {}, subs: {}, i: -1, ph: 'lobby', tm: 0, retry: 0 };
+        L = { anti: !!(ORIG || Q).anti, agreeOn: !!(ORIG || Q).agreeOn, fl: {}, unit: score === 'count' && Q.qs.every(function (q) { return (q.pt == null ? 1 : q.pt) === 1; }) ? '개' : '점', id: r.id, key: r.key, url: r.url, mode: mode, score: score, min: min, pl: {}, sc: {}, resp: {}, subs: {}, i: -1, ph: 'lobby', tm: 0, retry: 0 };
         var w = document.createElement('div'); w.className = 'qzp'; L.el = w;
         w.innerHTML = '<div class="qzpt"><b>' + esc(Q.name || '퀴즈') + '</b><span class="qzpn">참가 대기 · ' + (mode === 'paper' ? '문제지 방식' : '실시간 방식') + '</span><span class="sp"></span><span class="qzcnt" id="qzlC"></span><span class="qzps" style="font-size:22px;font-weight:800;color:#ffd43b"></span><button type="button" id="qzlFs" title="전체화면">⛶</button><button type="button" id="qzlX">✕ 끝내기</button></div><div class="qztm" style="visibility:hidden"><i></i></div><div class="qzpb"></div><div class="qzpf"><button type="button" id="qzlB" style="display:none">← 이전 문제</button><button type="button" id="qzlN" class="pri">시작하기</button></div>';
         document.body.appendChild(w);
@@ -772,19 +772,40 @@
     L.ph = 'end'; L.el.classList.remove('rev'); $('#qzlB').style.display = 'none';
     var R = L.mode === 'paper' ? ranked().filter(function (r) { return L.subs[r.pid]; }) : ranked();
     $('.qzpn', L.el).textContent = '최종 결과'; $('#qzlC').textContent = '참가 ' + R.length + '명'; $('.qztm', L.el).style.visibility = 'hidden';
-    $('.qzpb', L.el).classList.remove('hasimg'); $('.qzpb', L.el).innerHTML = '<div class="qzpend">🏆 최종 순위</div>' + (R.length ? rankHTML(R, 10) : '') + '<div class="qzpf" style="padding:0"><button type="button" id="qzlXl">결과 엑셀로 저장</button></div>';
-    $('#qzlN').textContent = '끝내기'; $('#qzlXl').onclick = liveXlsx;
+    $('.qzpb', L.el).classList.remove('hasimg'); $('.qzpb', L.el).innerHTML = '<div class="qzpend">🏆 최종 순위</div>' + (R.length ? rankHTML(R, 10) : '') + '<div class="qzpf" style="padding:0"><button type="button" id="qzlXl">결과 엑셀로 저장</button>' + (L.anti ? '<button type="button" id="qzlLog">이탈·의심 기록 보기</button>' : '') + '</div>';
+    $('#qzlN').textContent = '끝내기'; $('#qzlXl').onclick = liveXlsx; if ($('#qzlLog')) $('#qzlLog').onclick = logPanel;
     var res = L.res; if (L.mode === 'live') { res = {}; Object.keys(L.pl).forEach(function (pid) { res[pid] = Q.qs.map(function (q, i) { var a = (L.resp[i] || {})[pid]; return a && grade(q, a[0]) ? 1 : 0; }); }); }
     lset({ ph: 'end', i: L.i, n: Q.qs.length, sc: scMap(null), top: R.slice(0, 10).map(function (r) { return [r.n, r.s]; }), nplay: R.length, key: Q.qs.map(keyText), ka: Q.qs.map(function (q) { return q.type === 'mc' ? q.ans : null; }), res: res });
+  }
+  /* 의심 판단 (문제지 방식 · 부정행위 방지 켬): 한 문제에서
+     ① 화면을 5초 넘게 나갔거나 ② 2번 넘게 나갔거나 ③ 나간 적이 있고 30초 넘게 머문 경우 */
+  function suspQ(pid) {
+    var sub = L.subs[pid]; if (!sub || !sub.aw) return [];
+    return Q.qs.map(function (q, i) { var aw = sub.aw[i] || 0, ms = (sub.awms || [])[i] || 0, tm = (sub.tm || [])[i] || 0; return (ms >= 5000 || aw >= 2 || (aw >= 1 && tm >= 30000)) ? { i: i, aw: aw, ms: ms, tm: tm } : null; }).filter(Boolean);
+  }
+  function sec2(ms) { var t = Math.round((ms || 0) / 1000); return t >= 60 ? Math.floor(t / 60) + '분 ' + (t % 60) + '초' : t + '초'; }
+  function logPanel() {
+    var R = ranked().filter(function (r) { return L.subs[r.pid]; }), rows = R.map(function (r) { return { r: r, s: suspQ(r.pid), f: L.fl[r.pid] || {} }; }).filter(function (x) { return x.s.length || x.f.aw; });
+    var w = document.createElement('div'); w.className = 'qzlib'; w.style.zIndex = 96;
+    w.innerHTML = '<div class="qzsetb" style="max-width:640px;max-height:80vh;overflow:auto"><h3>화면 이탈·의심 기록 <small style="font-weight:400;color:#888;font-size:13px">진행자만 보세요</small></h3>' +
+      (rows.length ? rows.map(function (x) { return '<div class="qzsg"><b>' + esc(x.r.n) + ' <span style="color:#d9480f">· 이탈 ' + (x.f.aw || 0) + '회' + (x.s.length ? ' · 의심 ' + x.s.length + '문제' : '') + '</span></b>' + (x.s.length ? '<small>' + x.s.map(function (z) { return (z.i + 1) + '번: ' + z.aw + '회 나감 (' + sec2(z.ms) + ') · 머문 시간 ' + sec2(z.tm); }).join('<br>') + '</small>' : '<small>문제를 풀기 전후에 나갔어요</small>') + '</div>'; }).join('') : '<p style="color:#2E9E6A;font-weight:700">기록된 이탈이 없어요.</p>') +
+      '<small style="color:#888;display:block;margin-top:8px">의심 기준: 한 문제에서 5초 넘게 나갔거나, 2번 넘게 나갔거나, 나간 적이 있고 30초 넘게 머문 경우. 기록은 참고용이며 휴대폰 알림·전화 때문일 수도 있어요.</small>' +
+      '<div class="row"><button class="btn pri" type="button" data-x="1">닫기</button></div></div>';
+    w.onclick = function (e) { if (e.target === w || (e.target.dataset || {}).x) w.remove(); };
+    (document.fullscreenElement || document.body).appendChild(w);
   }
   function answerOf(pid, i) { if (L.mode === 'paper') { var s = L.subs[pid]; return s ? [(s.a || [])[i], s.ms] : null; } return (L.resp[i] || {})[pid] || null; }
   function liveXlsx() {
     xlsx().then(function (X) {
-      var R = L.mode === 'paper' ? ranked().filter(function (r) { return L.subs[r.pid]; }) : ranked(), wb = X.utils.book_new();
-      var s1 = [['순위', '이름', L.unit === '개' ? '맞힌 개수' : '점수', '맞힌 문제 수', '문제 수'].concat(L.mode === 'paper' ? ['제출까지 걸린 시간'] : [], ['동의', '화면 이탈(회)'])].concat(R.map(function (r, i) { var row = [i + 1, r.n, r.s, r.ok, Q.qs.length]; if (L.mode === 'paper') { var t = Math.round((L.subs[r.pid] || {}).ms / 1000) || 0; row.push(Math.floor(t / 60) + '분 ' + (t % 60) + '초'); } var f = L.fl[r.pid] || {}; row.push(L.agreeOn ? (f.ag ? 'O' : 'X') : '-', f.aw || 0); return row; }));
+      var s4 = null, R = L.mode === 'paper' ? ranked().filter(function (r) { return L.subs[r.pid]; }) : ranked(), wb = X.utils.book_new();
+      var s1 = [['순위', '이름', L.unit === '개' ? '맞힌 개수' : '점수', '맞힌 문제 수', '문제 수'].concat(L.mode === 'paper' ? ['제출까지 걸린 시간'] : [], ['동의', '화면 이탈(회)', '의심 문제 수'])].concat(R.map(function (r, i) { var row = [i + 1, r.n, r.s, r.ok, Q.qs.length]; if (L.mode === 'paper') { var t = Math.round((L.subs[r.pid] || {}).ms / 1000) || 0; row.push(Math.floor(t / 60) + '분 ' + (t % 60) + '초'); } var f = L.fl[r.pid] || {}; row.push(L.agreeOn ? (f.ag ? 'O' : 'X') : '-', f.aw || 0, L.mode === 'paper' && L.anti ? suspQ(r.pid).length : '-'); return row; }));
       var s2 = [['번호', '영역', '형식', '문제', '정답', '배점', '푼 사람', '정답 수', '정답률(%)']].concat(Q.qs.map(function (q, i) { var ks = Object.keys(L.pl).filter(function (pid) { var a = answerOf(pid, i); return a && a[0] != null; }), ok = ks.filter(function (k) { return grade(q, answerOf(k, i)[0]); }).length; return [i + 1, q.area || '', TYPES[q.type], plain(q.text), keyText(q), q.pt == null ? 1 : q.pt, ks.length, ok, ks.length ? Math.round(ok * 100 / ks.length) : '']; }));
       var s3 = [['이름'].concat(Q.qs.map(function (q, i) { return (i + 1) + '번'; }))].concat(R.map(function (r) { return [r.n].concat(Q.qs.map(function (q, i) { var a = answerOf(r.pid, i); if (!a || a[0] == null) return ''; var v = [].concat(a[0]).map(function (x) { return q.type === 'mc' ? (+x + 1) : x; }).join(q.type === 'mc' ? ',' : ' / '); return (grade(q, a[0]) ? 'O ' : 'X ') + v; })); }));
-      X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(s1), '순위'); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(s2), '문제별'); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(s3), '응답 상세');
+      if (L.mode === 'paper' && L.anti) {
+        var s4 = [['이름', '의심 문제 수'].concat(Q.qs.map(function (q, i) { return (i + 1) + '번'; }))].concat(R.map(function (r) { var sub = L.subs[r.pid] || {}, sq = suspQ(r.pid).map(function (z) { return z.i; }); return [r.n, sq.length].concat(Q.qs.map(function (q, i) { var tm = (sub.tm || [])[i] || 0, aw = (sub.aw || [])[i] || 0, ms = (sub.awms || [])[i] || 0; return sec2(tm) + (aw ? ' / 이탈 ' + aw + '회 ' + sec2(ms) : '') + (sq.indexOf(i) >= 0 ? ' ⚠' : ''); })); }));
+        s4.push([]); s4.push(['※ 칸: 그 문제를 본 시간 / 그 문제에서 화면을 나간 횟수·시간. ⚠ = 의심 (5초 넘게 나감, 2번 넘게 나감, 나간 적 있고 30초 넘게 머묾). 참고용입니다.']);
+      }
+      X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(s1), '순위'); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(s2), '문제별'); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(s3), '응답 상세'); if (s4) X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(s4), '시간·이탈');
       var d = new Date(); X.writeFile(wb, fname(Q.name) + '_결과_' + (d.getMonth() + 1) + '월' + d.getDate() + '일.xlsx');
     }).catch(function () { tst('엑셀을 만들지 못했습니다'); });
   }
