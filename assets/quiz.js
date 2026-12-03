@@ -156,7 +156,7 @@
     $('#qzName').value = Q.name || '';
     var box = $('#qzList');
     if (!Q.qs.length) {
-      box.innerHTML = '<div class="qzempty"><b>문제를 만드는 방법은 두 가지입니다.</b><br><span class="qzsteps">· 여러 문제를 한 번에: 위 「① 엑셀 양식 받기」 → 엑셀에 문제 입력 → 「② 채운 양식 올리기」<br>· 하나씩: 아래 「+ 객관식」 같은 버튼<br>· 그림·소리는 문제를 만든 뒤 각 문제·보기 옆 「+ 그림」「+ 소리」로 붙입니다</span></div>';
+      box.innerHTML = '<div class="qzempty"><b>문제를 만드는 방법은 두 가지입니다.</b><br><span class="qzsteps">· 여러 문제를 한 번에: 위 「① 엑셀 양식 받기」 → 엑셀에 문제 입력 → 「② 채운 양식 올리기」<br>· 하나씩: 아래 「+ 객관식」 같은 버튼<br>· 그림·소리는 문제를 만든 뒤 각 문제의 「+ 그림」「+ 소리」로 붙입니다</span></div>';
       status(); return;
     }
     box.innerHTML = Q.qs.map(function (q, i) {
@@ -170,7 +170,7 @@
       body += '<div class="qzrow"><span class="qzlab">문제에</span>' + mediaHTML(q.media, i + '.q') + '</div>';
       if (q.type === 'mc') {
         body += '<div class="qzlab">보기 · 정답에 체크 (여러 개 가능)</div>';
-        body += q.opts.map(function (o, j) { var on = q.ans.indexOf(j) >= 0; return '<div class="qzrow' + (on ? ' on' : '') + '"><span class="k" style="background:' + OPC[j] + '">' + (j + 1) + '</span><input type="text" data-f="opt" data-i="' + i + '" data-j="' + j + '" value="' + esc(o.text) + '" placeholder="보기 ' + (j + 1) + (o.media ? ' (글 없이 그림·소리만 써도 됨)' : '') + '">' + mediaHTML(o.media, i + '.' + j) + '<label class="ok"><input type="checkbox" data-f="ans" data-i="' + i + '" data-j="' + j + '"' + (on ? ' checked' : '') + '>정답</label>' + (q.opts.length > 2 ? '<button type="button" class="ib" style="border:0;background:none;color:#aaa;cursor:pointer" data-optdel="' + i + '.' + j + '" title="보기 빼기">✕</button>' : '') + '</div>'; }).join('');
+        body += q.opts.map(function (o, j) { var on = q.ans.indexOf(j) >= 0; return '<div class="qzrow' + (on ? ' on' : '') + '"><span class="k" style="background:' + OPC[j] + '">' + (j + 1) + '</span><input type="text" data-f="opt" data-i="' + i + '" data-j="' + j + '" value="' + esc(o.text) + '" placeholder="보기 ' + (j + 1) + '">' + (o.media ? mediaHTML(o.media, i + '.' + j) : '') + '<label class="ok"><input type="checkbox" data-f="ans" data-i="' + i + '" data-j="' + j + '"' + (on ? ' checked' : '') + '>정답</label>' + (q.opts.length > 2 ? '<button type="button" class="ib" style="border:0;background:none;color:#aaa;cursor:pointer" data-optdel="' + i + '.' + j + '" title="보기 빼기">✕</button>' : '') + '</div>'; }).join('');
         if (q.opts.length < 5) body += '<div><button type="button" class="btn" style="font-size:12.5px;padding:4px 10px" data-optadd="' + i + '">+ 보기 추가 (최대 5개)</button></div>';
       } else if (q.type === 'ox') {
         body += '<div class="qzlab">정답</div><div class="qzox">' + ['O', 'X'].map(function (v, j) { var on = q.ans[0] === v; return '<button type="button" data-ox="' + i + '" data-v="' + v + '" class="' + (on ? 'on' : '') + '" style="' + (on ? 'background:' + OXC[j] + ';border-color:' + OXC[j] : '') + '">' + v + '</button>'; }).join('') + '</div>';
@@ -307,7 +307,7 @@
         ['9. 영역: 어휘·문법·발음·듣기·읽기·회화·문화 등 자유롭게. 난이도: 1~5 (별 개수). 글자수힌트: O 를 쓰면 정답 글자 수만큼 ○○○ 를 보여 줍니다.'],
         ['10. 듣기대본: 진행자가 읽어 줄 내용. 화면에는 정답 공개 때 보입니다. 소리 파일이 있으면 올린 뒤 「+ 소리」로 붙이세요.'],
         ['11. 제한시간(초): 필요한 문제만 씁니다 (예: 30). 비우면 시간 제한 없이 진행자가 「정답 공개」를 누를 때까지 기다립니다.'],
-        ['12. 그림·소리는 엑셀에 넣지 않습니다. 양식을 올린 뒤 쓱툴 화면에서 문제·보기마다 「+ 그림」「+ 소리」로 붙이세요.'],
+        ['12. 그림·소리는 엑셀에 넣지 않습니다. 양식을 올린 뒤 쓱툴 화면에서 문제마다 「+ 그림」「+ 소리」로 붙이세요.'],
         ['13. 다 썼으면 저장하고 쓱툴 퀴즈 화면에서 「② 채운 양식 올리기」를 누르세요.']]);
       guide['!cols'] = [{ wch: 110 }];
       var wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, '문제'); X.utils.book_append_sheet(wb, guide, '쓰는 법');
