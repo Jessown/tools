@@ -100,6 +100,11 @@
     '.qzmoreb{border:1px solid var(--rule);border-radius:10px;padding:0 12px}.qzmoreb>summary{cursor:pointer;padding:10px 0;font-weight:700;font-size:13.5px}.qzmoreb>summary small{font-weight:500;color:#999;margin-left:6px}',
     '.qzgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:4px 0 12px}.qzgrid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:#666}.qzgrid label.wide{grid-column:1/-1}.qzgrid label.chk{flex-direction:row;align-items:center;gap:6px;font-weight:500}',
     '.qzgrid input[type=text],.qzgrid input[type=number]{font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--rule);border-radius:8px;width:100%;box-sizing:border-box}',
+    '.qzstep{display:inline-flex;align-items:center;gap:4px;margin-left:10px;font-size:13px;color:#888}.qzstep button{border:1px solid var(--rule);background:#fff;border-radius:8px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;color:#111}.qzstep button:disabled{opacity:.3;cursor:default}.qzstep button:hover:not(:disabled){border-color:#111}.qzstep span{min-width:44px;text-align:center}',
+    '.qzgrip{flex:none;color:#bbb;font-size:12px;letter-spacing:-2px;cursor:grab;touch-action:none;padding:3px 2px 0;user-select:none}.qznav li.on .qzgrip{color:#777}',
+    '.qznav li{position:relative;user-select:none}.qznav li.drag{z-index:5;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.18);opacity:.95;pointer-events:none;color:#111}.qznav li.drag .n{background:#111;color:#fff}',
+    '.qznav li.ins::before{content:"";position:absolute;left:6px;right:6px;top:-2px;height:3px;border-radius:2px;background:#0047ff}.qznav ol.insend li:last-child::after{content:"";position:absolute;left:6px;right:6px;bottom:-2px;height:3px;border-radius:2px;background:#0047ff}',
+    'body.qzdragging,body.qzdragging *{cursor:grabbing!important}',
     '.qzpager{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-top:1px solid var(--rule);font-size:13px;color:#888}.qzpager .ib{border:1px solid var(--rule);background:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}.qzpager .ib:disabled{opacity:.35;cursor:default}.qzpager .ib:hover:not(:disabled){border-color:#111}',
     '.qzstart{padding:30px 10px}.qzsh{text-align:center;font-size:20px;font-weight:800;margin-bottom:16px}.qzcards{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:680px;margin:0 auto}',
     '.qzcard{border:1.5px solid var(--rule);background:#fff;border-radius:14px;padding:22px 18px;text-align:left;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:8px}.qzcard:hover{border-color:#111;box-shadow:0 6px 20px rgba(0,0,0,.06)}',
@@ -185,7 +190,29 @@
   /* ---------- 목록 그리기 ---------- */
   var DRAWING = false;
   function draw() { if (DRAWING) return; DRAWING = true; try { draw0(); } finally { DRAWING = false; } } /* 다시 그리는 중 blur→change 로 또 그리지 않게 */
-  var SELI = 0;
+  var SELI = 0, DRAG = null, NOCLICK = 0;
+  function dragTarget(y) { var lis = $$('#qzNav li'), to = lis.length; for (var k = 0; k < lis.length; k++) { if (lis[k] === DRAG.li) continue; var r = lis[k].getBoundingClientRect(); if (y < r.top + r.height / 2) { to = k; break; } } return to; }
+  document.addEventListener('pointerdown', function (e) {
+    var li = e.target.closest && e.target.closest('#qzNav li[data-sel]'); if (!li || e.button > 0) return;
+    if (e.pointerType !== 'mouse' && !e.target.closest('.qzgrip')) return; /* 휴대폰·태블릿은 ⋮⋮ 손잡이로 */
+    DRAG = { li: li, from: +li.dataset.sel, y0: e.clientY, on: false, to: +li.dataset.sel };
+    if (e.pointerType !== 'mouse') e.preventDefault();
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!DRAG) return;
+    if (!DRAG.on) { if (Math.abs(e.clientY - DRAG.y0) < 6) return; DRAG.on = true; DRAG.li.classList.add('drag'); document.body.classList.add('qzdragging'); }
+    e.preventDefault(); DRAG.li.style.transform = 'translateY(' + (e.clientY - DRAG.y0) + 'px)';
+    var nav = $('#qzNav'), r = nav.getBoundingClientRect(); if (e.clientY < r.top + 30) nav.scrollTop -= 12; else if (e.clientY > r.bottom - 30) nav.scrollTop += 12;
+    DRAG.to = dragTarget(e.clientY);
+    $$('#qzNav li').forEach(function (l, k) { l.classList.toggle('ins', k === DRAG.to && l !== DRAG.li); }); nav.classList.toggle('insend', DRAG.to >= Q.qs.length);
+  }, { passive: false });
+  document.addEventListener('pointerup', function () {
+    if (!DRAG) return; var d = DRAG; DRAG = null; document.body.classList.remove('qzdragging'); $('#qzNav').classList.remove('insend');
+    if (!d.on) return; NOCLICK = Date.now();
+    var to = d.to; if (to > d.from) to--; if (to === d.from) { draw(); return; }
+    var it = Q.qs.splice(d.from, 1)[0]; Q.qs.splice(to, 0, it); SELI = to; touch(); draw(); tst((d.from + 1) + '번 → ' + (to + 1) + '번으로 옮겼습니다');
+  });
+  document.addEventListener('pointercancel', function () { if (DRAG) { DRAG = null; document.body.classList.remove('qzdragging'); draw(); } });
   function short(q) { var t = plain(q.text || q.psg || '').replace(/\s+/g, ' ').trim(); return t || '(문제 글 없음)'; }
   function draw0() {
     $('#qzName').value = Q.name || ''; var on = [Q.intro ? '안내' : '', Q.agreeOn ? '동의' : '', Q.shuffleQ ? '문제 섞기' : '', Q.shuffle ? '보기 섞기' : '', Q.anti ? '부정행위 방지' : ''].filter(Boolean); $('#qzSetDot').textContent = on.length ? on.length : ''; $('#qzSet').title = on.length ? '켜짐: ' + on.join(', ') : '안내 문구·동의·섞기·부정행위 방지';
@@ -200,7 +227,7 @@
       status(); return;
     }
     if (SELI >= Q.qs.length) SELI = Q.qs.length - 1; if (SELI < 0) SELI = 0;
-    nav.innerHTML = Q.qs.map(function (q, i) { var bad = problems(q).length; return '<li class="' + (i === SELI ? 'on' : '') + (bad ? ' bad' : '') + '" data-sel="' + i + '"><span class="n">' + (i + 1) + '</span><span class="t"><small>' + TYPES[q.type] + (q.media ? (q.media.k === 'img' ? ' · 그림' : ' · 소리') : '') + ((q.pt || 1) !== 1 ? ' · ' + q.pt + '점' : '') + '</small>' + esc(short(q)) + '</span>' + (bad ? '<em title="확인 필요">!</em>' : '') + '</li>'; }).join('');
+    nav.innerHTML = Q.qs.map(function (q, i) { var bad = problems(q).length; return '<li class="' + (i === SELI ? 'on' : '') + (bad ? ' bad' : '') + '" data-sel="' + i + '"><span class="qzgrip" title="끌어서 순서 바꾸기">⋮⋮</span><span class="n">' + (i + 1) + '</span><span class="t"><small>' + TYPES[q.type] + (q.media ? (q.media.k === 'img' ? ' · 그림' : ' · 소리') : '') + ((q.pt || 1) !== 1 ? ' · ' + q.pt + '점' : '') + '</small>' + esc(short(q)) + '</span>' + (bad ? '<em title="확인 필요">!</em>' : '') + '</li>'; }).join('');
     var i = SELI, q = Q.qs[i], p = problems(q), body = '';
     /* 형식 */
     body += '<div class="qztype">' + Object.keys(TYPES).map(function (k) { return '<button type="button" data-settype="' + k + '" class="' + (k === q.type ? 'on' : '') + '">' + TYPES[k] + '</button>'; }).join('') + '</div>';
@@ -240,9 +267,9 @@
       '<label class="wide">해설<input type="text" data-f="exp" data-i="' + i + '" value="' + esc(q.exp) + '" placeholder="정답 공개 때 함께 보임 (선택)"></label>' +
       (q.type === 'short' ? '<label class="wide chk"><input type="checkbox" data-f="hint" data-i="' + i + '"' + (q.hint ? ' checked' : '') + '> 글자 수 힌트 보이기 (예: 세 글자 → ○○○)</label>' : '') +
       '</div></details>';
-    box.innerHTML = '<div class="qzq' + (p.length ? ' err' : '') + '"><div class="qzqh"><span class="qzn">' + (i + 1) + '번 문제</span><span class="sp"></span>' +
-      '<button type="button" class="ib" data-mv="' + i + '" data-d="-1"' + (i ? '' : ' disabled') + ' title="위로">↑</button><button type="button" class="ib" data-mv="' + i + '" data-d="1"' + (i < Q.qs.length - 1 ? '' : ' disabled') + ' title="아래로">↓</button><button type="button" class="ib" data-dup="' + i + '">복제</button><button type="button" class="ib del" data-del="' + i + '">삭제</button></div><div class="qzqb">' + body + '</div>' +
-      '<div class="qzpager"><button type="button" class="ib" data-sel="' + (i - 1) + '"' + (i ? '' : ' disabled') + '>← 이전 문제</button><span>' + (i + 1) + ' / ' + Q.qs.length + '</span><button type="button" class="ib" data-sel="' + (i + 1) + '"' + (i < Q.qs.length - 1 ? '' : ' disabled') + '>다음 문제 →</button></div></div>';
+    box.innerHTML = '<div class="qzq' + (p.length ? ' err' : '') + '"><div class="qzqh"><span class="qzn">' + (i + 1) + '번 문제</span>' +
+      '<span class="qzstep"><button type="button" data-sel="' + (i - 1) + '"' + (i ? '' : ' disabled') + ' title="이전 문제">‹ 이전</button><span>' + (i + 1) + ' / ' + Q.qs.length + '</span><button type="button" data-sel="' + (i + 1) + '"' + (i < Q.qs.length - 1 ? '' : ' disabled') + ' title="다음 문제">다음 ›</button></span>' +
+      '<span class="sp"></span><button type="button" class="ib" data-dup="' + i + '">복제</button><button type="button" class="ib del" data-del="' + i + '">삭제</button></div><div class="qzqb">' + body + '</div></div>';
     status();
   }
   function redrawKeep(i) { var a = document.activeElement, k = a && a.dataset ? { f: a.dataset.f, i: a.dataset.i, j: a.dataset.j, s: a.selectionStart } : null; draw(); if (k && k.f) { var sel = '[data-f="' + k.f + '"][data-i="' + k.i + '"]' + (k.j != null ? '[data-j="' + k.j + '"]' : ''); var e = $(sel, sec); if (e) { e.focus(); try { e.setSelectionRange(k.s, k.s); } catch (x) {} } } }
@@ -281,7 +308,7 @@
   sec.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('[data-ins],[data-fmt]')) e.preventDefault(); }); /* 버튼을 눌러도 글자 칸 커서·선택이 유지되게 */
   sec.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('qzmoreb')) OPEN.more = e.target.open; }, true);
   sec.addEventListener('click', function (e) {
-    var li = e.target.closest && e.target.closest('[data-sel]'); if (li && sec.contains(li) && !li.disabled) { SELI = +li.dataset.sel; draw(); if (window.innerWidth < 760) $('#qzList').scrollIntoView({ behavior: 'smooth' }); return; }
+    var li = e.target.closest && e.target.closest('[data-sel]'); if (li && sec.contains(li) && !li.disabled) { if (Date.now() - NOCLICK < 300) return; SELI = +li.dataset.sel; draw(); if (window.innerWidth < 760) $('#qzList').scrollIntoView({ behavior: 'smooth' }); return; }
     var b = e.target.closest('button'); if (!b || !sec.contains(b)) return; var d = b.dataset;
     if (d.add) { Q.qs.splice(Q.qs.length ? SELI + 1 : 0, 0, newQ(d.add)); SELI = Q.qs.length > 1 ? SELI + 1 : 0; touch(); draw(); var ta = $('#qzList textarea'); if (ta) ta.focus(); return; }
     if (d.startx) { $('#qzTpl').click(); setTimeout(function () { tst('양식에 문제를 쓴 뒤 「파일 ▾ → 엑셀로 문제 올리기」를 누르세요'); }, 600); return; }
