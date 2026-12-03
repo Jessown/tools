@@ -71,8 +71,9 @@
     '.qzpg .bl,.qzpq .bl{display:inline-block;min-width:3.2em;border-bottom:.08em solid #ffd43b;margin:0 .15em;color:#ffd43b;text-align:center}',
     '.qzpq u,.qzpg u,.qzpi u{text-decoration-thickness:.08em;text-underline-offset:.18em}',
     '.qzphint{font-size:clamp(28px,4vw,60px);letter-spacing:.2em;color:#ffd43b}',
-    '.qzside{display:flex;gap:3vw;align-items:center;justify-content:center;width:min(1300px,94vw)}.qzside .qzpm img{max-height:46vh;max-width:42vw}.qzpo.col{grid-template-columns:1fr;flex:1}',
+    '.qzside{display:flex;gap:3vw;align-items:center;justify-content:center;width:min(1300px,94vw)}.qzside .qzpm img{max-height:64vh;max-width:52vw}.qzpo.col{grid-template-columns:1fr;flex:1}',
     '.qzscr b{color:#ffd43b;margin-right:8px}',
+    '.qzzoom{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out}.qzzoom img{max-width:96vw;max-height:94vh;border-radius:10px}',
     '.qzadd{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 4px;justify-content:center}.qzadd .btn{font-size:13.5px}',
     /* 보관함 */
     '.qzlib{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}',
@@ -88,11 +89,11 @@
     '.qzpb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2vh 4vw;gap:2.4vh;min-height:0}',
     '.qzpq{font-size:clamp(22px,3.6vw,54px);font-weight:800;text-align:center;line-height:1.35;word-break:keep-all;max-width:1300px}',
     '.qzpq .bl{display:inline-block;min-width:3.2em;border-bottom:.08em solid #ffd43b;margin:0 .15em;color:#ffd43b}',
-    '.qzpm img{max-height:34vh;max-width:70vw;border-radius:12px;display:block}.qzpm audio{width:min(480px,70vw)}',
+    '.qzpm img{max-height:56vh;max-width:86vw;border-radius:12px;display:block;cursor:zoom-in}.qzpm img.mid{max-height:42vh}.qzpm audio{width:min(480px,70vw)}',
     '.qzpo{display:grid;grid-template-columns:repeat(2,1fr);gap:1.6vh 1.4vw;width:min(1300px,92vw)}',
     '.qzpo.n3{grid-template-columns:repeat(3,1fr)}.qzpo.n5{grid-template-columns:repeat(6,1fr)}.qzpo.n5 .qzpi{grid-column:span 2}.qzpo.n5 .qzpi:nth-child(4){grid-column:2/span 2}',
     '.qzpi{display:flex;align-items:center;gap:1vw;padding:1.8vh 1.4vw;border-radius:14px;font-size:clamp(17px,2.3vw,34px);font-weight:700;min-height:9vh;transition:opacity .3s,transform .3s;word-break:keep-all}',
-    '.qzpi .k{flex:none;font-size:1.2em;font-weight:900}.qzpi img{max-height:18vh;max-width:100%;border-radius:8px}.qzpi audio{max-width:100%}.qzpi .c{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}',
+    '.qzpi .k{flex:none;font-size:1.2em;font-weight:900}.qzpi img{max-height:26vh;max-width:100%;border-radius:8px;cursor:zoom-in}.qzpi audio{max-width:100%}.qzpi .c{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}',
     '.qzp.rev .qzpi{opacity:.28}.qzp.rev .qzpi.ok{opacity:1;transform:scale(1.03);box-shadow:0 0 0 4px #fff}',
     '.qzpox{display:flex;gap:4vw}.qzpox div{width:min(30vw,300px);aspect-ratio:1;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:min(20vw,200px);font-weight:900;transition:opacity .3s,transform .3s}',
     '.qzp.rev .qzpox div{opacity:.25}.qzp.rev .qzpox div.ok{opacity:1;transform:scale(1.06)}',
@@ -343,7 +344,7 @@
     h += '<div class="qzpq">' + blanks(q.text, c) + '</div>' + psg;
     if (q.type === 'short' && q.hint && q.ans[0]) h += '<div class="qzphint">' + '○'.repeat(Math.min(12, plain(q.ans[0]).replace(/\s/g, '').length)) + '</div>';
     var side = q.media && q.media.k === 'img' && q.type === 'mc';
-    var med = q.media ? '<div class="qzpm">' + mediaPlay(q.media, true) + '</div>' : '';
+    var med = q.media ? '<div class="qzpm">' + mediaPlay(q.media, true).replace('<img ', '<img class="' + ((q.psg || '').length > 80 || (q.type === 'mc' && !side) ? 'mid' : '') + '" ') + '</div>' : '';
     var opts = '';
     if (q.type === 'mc') { var n = q.opts.length; opts = '<div class="qzpo ' + (side ? 'col' : n === 3 ? 'n3' : n === 5 ? 'n5' : '') + '">' + q.opts.map(function (o, j) { return '<div class="qzpi' + (q.ans.indexOf(j) >= 0 ? ' ok' : '') + '" style="background:' + OPC[j] + '"><span class="k">' + MARK[j] + '</span><span class="c">' + (o.text ? '<span>' + fmt(o.text) + '</span>' : '') + mediaPlay(o.media) + '</span>' + (live ? '<span class="cn" data-cn="' + j + '"></span>' : '') + '</div>'; }).join('') + '</div>'; }
     if (q.type === 'ox') opts = '<div class="qzpox">' + ['O', 'X'].map(function (v, j) { return '<div class="' + (q.ans[0] === v ? 'ok' : '') + '" style="background:' + OXC[j] + ';flex-direction:column"><span>' + v + '</span>' + (live ? '<span class="cn" data-cn="' + v + '" style="font-size:.18em;opacity:0"></span>' : '') + '</div>'; }).join('') + '</div>';
@@ -381,6 +382,7 @@
     if (P.i < Q.qs.length - 1) { P.i++; show(); } else end();
   }
   function end() { clearInterval(P.tm); $('.qzpb', P.el).innerHTML = '<div class="qzpend">수고하셨습니다!</div><div class="qzpe" style="opacity:1">' + esc(Q.name || '퀴즈') + ' · ' + Q.qs.length + '문제</div>'; $('#qzpNext').textContent = '처음부터'; P.rev = 'end'; $('.qztm', P.el).style.visibility = 'hidden'; $('.qzps', P.el).textContent = ''; }
+  document.addEventListener('click', function (e) { var im = e.target; if (!im || im.tagName !== 'IMG' || !im.closest('.qzpm,.qzpi') || !im.closest('.qzp')) return; var z = document.createElement('div'); z.className = 'qzzoom'; z.innerHTML = '<img src="' + im.src + '" alt="">'; z.onclick = function () { z.remove(); }; (document.fullscreenElement || document.body).appendChild(z); });
   function close() { if (!P) return; clearInterval(P.tm); $$('audio', P.el).forEach(function (a) { a.pause(); }); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} P.el.remove(); document.removeEventListener('keydown', P.key); P = null; }
   $('#qzPlay').onclick = function () {
     if (!Q.qs.length) return tst('먼저 문제를 만들어 주세요');
