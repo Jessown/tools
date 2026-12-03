@@ -27,7 +27,7 @@
   var Q = blankQuiz(), dirty = false, saveT = 0, OPEN = {}, LASTF = null;
   document.addEventListener('focusin', function (e) { var t = e.target; if (t && t.dataset && /^(text|psg|opt|script|exp)$/.test(t.dataset.f || '')) LASTF = t; });
   function blankQuiz() { return { id: uid(), name: '', qs: [] }; }
-  function newQ(type) { var q = { id: uid(), type: type || 'mc', text: '', media: null, opts: [], ans: [], blanks: [], time: 20, exp: '', psg: '', area: '', lv: 0, script: '', hint: false }; if (q.type === 'mc') q.opts = [opt(), opt(), opt(), opt()]; if (q.type === 'ox') q.ans = ['O']; return q; }
+  function newQ(type) { var q = { id: uid(), type: type || 'mc', text: '', media: null, opts: [], ans: [], blanks: [], time: 0, exp: '', psg: '', area: '', lv: 0, script: '', hint: false }; if (q.type === 'mc') q.opts = [opt(), opt(), opt(), opt()]; if (q.type === 'ox') q.ans = ['O']; return q; }
   function opt(t) { return { text: t || '', media: null }; }
   function touch() { dirty = true; clearTimeout(saveT); saveT = setTimeout(autoSave, 800); status(); }
   function autoSave() { if (!Q.qs.length && !Q.name) return; if (!Q.name) Q.name = '이름 없는 퀴즈'; putQ(Q).then(function () { dirty = false; status(); }).catch(function () { status('저장 실패 (저장 공간 부족일 수 있음)'); }); }
@@ -71,7 +71,7 @@
     '.qzpg .bl,.qzpq .bl{display:inline-block;min-width:3.2em;border-bottom:.08em solid #ffd43b;margin:0 .15em;color:#ffd43b;text-align:center}',
     '.qzpq u,.qzpg u,.qzpi u{text-decoration-thickness:.08em;text-underline-offset:.18em}',
     '.qzphint{font-size:clamp(28px,4vw,60px);letter-spacing:.2em;color:#ffd43b}',
-    '.qzside{display:flex;gap:3vw;align-items:center;justify-content:center;width:min(1300px,94vw)}.qzside .qzpm img{max-height:64vh;max-width:52vw}.qzpo.col{grid-template-columns:1fr;flex:1}',
+    '.qzside{flex:1 1 0;min-height:0;display:flex;gap:2.4vw;align-items:stretch;justify-content:center;width:96vw}.qzside .qzpm.im{flex:1.35 1 0;min-height:0}.qzside .qzpo.col{align-content:center}.qzpo.col{grid-template-columns:1fr;flex:1}',
     '.qzscr b{color:#ffd43b;margin-right:8px}',
     '.qzzoom{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out}.qzzoom img{max-width:96vw;max-height:94vh;border-radius:10px}',
     '.qzadd{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 4px;justify-content:center}.qzadd .btn{font-size:13.5px}',
@@ -86,14 +86,14 @@
     '.qzpt{display:flex;align-items:center;gap:12px;padding:14px 22px;font-size:15px;color:#aaa}.qzpt .sp{flex:1}.qzpt button{background:rgba(255,255,255,.1);color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer}',
     '.qzpt button:hover{background:rgba(255,255,255,.22)}',
     '.qztm{height:6px;background:rgba(255,255,255,.12)}.qztm i{display:block;height:100%;background:#ffd43b;width:100%;transition:width .25s linear}.qztm.low i{background:#ff6b6b}',
-    '.qzpb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2vh 4vw;gap:2.4vh;min-height:0}',
+    '.qzpb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2vh 2vw;gap:2vh;min-height:0}.qzpb.hasimg{justify-content:flex-start}.qzpb.hasimg .qzpq{font-size:clamp(20px,2.8vw,42px)}',
     '.qzpq{font-size:clamp(22px,3.6vw,54px);font-weight:800;text-align:center;line-height:1.35;word-break:keep-all;max-width:1300px}',
     '.qzpq .bl{display:inline-block;min-width:3.2em;border-bottom:.08em solid #ffd43b;margin:0 .15em;color:#ffd43b}',
-    '.qzpm img{max-height:56vh;max-width:86vw;border-radius:12px;display:block;cursor:zoom-in}.qzpm img.mid{max-height:42vh}.qzpm audio{width:min(480px,70vw)}',
+    '.qzpm.im{flex:1 1 0;min-height:22vh;width:100%;display:flex;justify-content:center;align-items:center}.qzpm.im img{width:100%;height:100%;object-fit:contain;border-radius:12px;display:block;cursor:zoom-in}.qzpm audio{width:min(480px,70vw)}',
     '.qzpo{display:grid;grid-template-columns:repeat(2,1fr);gap:1.6vh 1.4vw;width:min(1300px,92vw)}',
     '.qzpo.n3{grid-template-columns:repeat(3,1fr)}.qzpo.n5{grid-template-columns:repeat(6,1fr)}.qzpo.n5 .qzpi{grid-column:span 2}.qzpo.n5 .qzpi:nth-child(4){grid-column:2/span 2}',
     '.qzpi{display:flex;align-items:center;gap:1vw;padding:1.8vh 1.4vw;border-radius:14px;font-size:clamp(17px,2.3vw,34px);font-weight:700;min-height:9vh;transition:opacity .3s,transform .3s;word-break:keep-all}',
-    '.qzpi .k{flex:none;font-size:1.2em;font-weight:900}.qzpi img{max-height:26vh;max-width:100%;border-radius:8px;cursor:zoom-in}.qzpi audio{max-width:100%}.qzpi .c{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}',
+    '.qzpi .k{flex:none;font-size:1.2em;font-weight:900}.qzpi img{height:24vh;max-width:100%;width:auto;object-fit:contain;border-radius:8px;cursor:zoom-in}.qzpi audio{max-width:100%}.qzpi .c{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}',
     '.qzp.rev .qzpi{opacity:.28}.qzp.rev .qzpi.ok{opacity:1;transform:scale(1.03);box-shadow:0 0 0 4px #fff}',
     '.qzpox{display:flex;gap:4vw}.qzpox div{width:min(30vw,300px);aspect-ratio:1;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:min(20vw,200px);font-weight:900;transition:opacity .3s,transform .3s}',
     '.qzp.rev .qzpox div{opacity:.25}.qzp.rev .qzpox div.ok{opacity:1;transform:scale(1.06)}',
@@ -150,7 +150,9 @@
   }
 
   /* ---------- 목록 그리기 ---------- */
-  function draw() {
+  var DRAWING = false;
+  function draw() { if (DRAWING) return; DRAWING = true; try { draw0(); } finally { DRAWING = false; } } /* 다시 그리는 중 blur→change 로 또 그리지 않게 */
+  function draw0() {
     $('#qzName').value = Q.name || '';
     var box = $('#qzList');
     if (!Q.qs.length) {
@@ -159,7 +161,7 @@
     }
     box.innerHTML = Q.qs.map(function (q, i) {
       var p = problems(q), body = '';
-      body += '<div class="qzmeta"><input type="text" class="qzarea" list="qzAreas" data-f="area" data-i="' + i + '" value="' + esc(q.area) + '" placeholder="영역 (예: 어휘)"><span class="qzstars" title="난이도">' + [1, 2, 3, 4, 5].map(function (k) { return '<button type="button" data-lv="' + i + '" data-k="' + k + '" class="' + (q.lv >= k ? 'on' : '') + '">★</button>'; }).join('') + '</span><span class="sp"></span><span class="qzfmt"><button type="button" data-fmt="b" title="고른 글자를 굵게"><b>굵게</b></button><button type="button" data-fmt="u" title="고른 글자에 밑줄"><u>밑줄</u></button></span></div>';
+      body += '<div class="qzmeta"><input type="text" class="qzarea" list="qzAreas" data-f="area" data-i="' + i + '" value="' + esc(q.area) + '" placeholder="영역 (예: 어휘)"><span class="qzstars" title="난이도">' + [1, 2, 3, 4, 5].map(function (k) { return '<button type="button" data-lv="' + i + '" data-k="' + k + '" class="' + (q.lv >= k ? 'on' : '') + '">★</button>'; }).join('') + '</span><span class="sp"></span><span class="qzfmt"><button type="button" data-fmt="b" title="고른 글자를 굵게"><b>굵게</b></button><button type="button" data-fmt="u" title="고른 글자에 밑줄"><u>밑줄</u></button><button type="button" data-ins="1" title="글자 쓰는 곳(커서)에 빈칸 ( ) 넣기 · 글자를 고르고 누르면 그 글자가 빈칸이 되고 정답으로 들어감">빈칸 ( )</button></span></div>';
       body += '<textarea data-f="text" data-i="' + i + '" placeholder="' + (q.type === 'blank' ? '문제 · 빈칸은 ( ) 또는 ___ 로 표시 (지문에 써도 됨)' : '문제 (발문) · 예: 다음 그림을 보고 알맞은 것을 고르십시오.') + '">' + esc(q.text) + '</textarea>';
       var oP = q.psg || OPEN[q.id + 'p'], oS = q.script || OPEN[q.id + 's'];
       if (oP) body += '<div><div class="qzlab">지문 · 대화문 (화면에 회색 상자로 보임)</div><textarea data-f="psg" data-i="' + i + '" rows="3" placeholder="예: A: 한국(  ) 일본(  ) 얼마나 걸려요?&#10;B: 두 시간(  ) 걸려요.">' + esc(q.psg) + '</textarea></div>';
@@ -180,7 +182,7 @@
         for (var b = 0; b < n; b++) body += '<div class="qzrow"><span class="k" style="background:#111">' + (b + 1) + '</span><input type="text" data-f="blank" data-i="' + i + '" data-j="' + b + '" value="' + esc((q.blanks[b] || []).join(' / ')) + '" placeholder="' + (b + 1) + '번 빈칸 정답"></div>';
         if (!n) body += '<div class="qzhint">문제나 지문에 ( ) 또는 ___ 를 넣으면 빈칸 정답 칸이 생깁니다.</div>';
       }
-      body += '<div class="qzmore"><label>제한 시간 <input type="number" min="0" max="600" data-f="time" data-i="' + i + '" value="' + (q.time || 0) + '"> 초 (0 = 시간 제한 없음)</label><input type="text" class="exp" data-f="exp" data-i="' + i + '" value="' + esc(q.exp) + '" placeholder="해설 (선택) · 정답 공개 때 함께 보입니다"></div>';
+      body += '<div class="qzmore"><label>제한 시간 <input type="number" min="0" max="600" data-f="time" data-i="' + i + '" value="' + (q.time || '') + '" placeholder="없음"> 초 (비우면 시간 제한 없음)</label><input type="text" class="exp" data-f="exp" data-i="' + i + '" value="' + esc(q.exp) + '" placeholder="해설 (선택) · 정답 공개 때 함께 보입니다"></div>';
       if (p.length) body += '<div class="qzbad">⚠ ' + p.join(' · ') + '</div>';
       return '<div class="qzq' + (p.length ? ' err' : '') + '" data-q="' + i + '"><div class="qzqh"><span class="qzn">' + (i + 1) + '번</span><select data-type="' + i + '">' + Object.keys(TYPES).map(function (k) { return '<option value="' + k + '"' + (k === q.type ? ' selected' : '') + '>' + TYPES[k] + '</option>'; }).join('') + '</select><span class="sp"></span>' +
         '<button type="button" class="ib" data-mv="' + i + '" data-d="-1"' + (i ? '' : ' disabled') + ' title="위로">↑</button><button type="button" class="ib" data-mv="' + i + '" data-d="1"' + (i < Q.qs.length - 1 ? '' : ' disabled') + ' title="아래로">↓</button><button type="button" class="ib" data-dup="' + i + '" title="복제">복제</button><button type="button" class="ib del" data-del="' + i + '" title="삭제">삭제</button></div><div class="qzqb">' + body + '</div></div>';
@@ -219,6 +221,7 @@
     if (d.f === 'ans') { var q = Q.qs[+d.i], j = +d.j; q.ans = q.ans.filter(function (x) { return x !== j; }); if (t.checked) q.ans.push(j); q.ans.sort(); touch(); draw(); return; }
     if (d.f === 'text' || d.f === 'opt' || d.f === 'sans' || d.f === 'blank' || d.f === 'psg') draw();
   });
+  sec.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('[data-ins],[data-fmt]')) e.preventDefault(); }); /* 버튼을 눌러도 글자 칸 커서·선택이 유지되게 */
   sec.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b || !sec.contains(b)) return; var d = b.dataset;
     if (d.add) { Q.qs.push(newQ(d.add)); touch(); draw(); var last = $$('.qzq', sec).pop(); if (last) { last.scrollIntoView({ behavior: 'smooth', block: 'center' }); var ta = $('textarea', last); if (ta) ta.focus(); } return; }
@@ -227,6 +230,17 @@
     if (d.del != null) { if (!confirm((+d.del + 1) + '번 문제를 지울까요?')) return; Q.qs.splice(+d.del, 1); touch(); draw(); return; }
     if (d.lv != null) { var qv = Q.qs[+d.lv]; qv.lv = qv.lv === +d.k ? 0 : +d.k; touch(); draw(); return; }
     if (d.open) { var op = d.open.split('.'); OPEN[Q.qs[+op[0]].id + op[1]] = 1; draw(); var ta2 = $('[data-f="' + (op[1] === 'p' ? 'psg' : 'script') + '"][data-i="' + op[0] + '"]', sec); if (ta2) ta2.focus(); return; }
+    if (d.ins) {
+      var f2 = LASTF; if (!f2 || !document.body.contains(f2) || !/^(text|psg)$/.test(f2.dataset.f)) return tst('먼저 문제나 지문 칸에서 빈칸을 넣을 곳을 눌러 주세요');
+      var qi = Q.qs[+f2.dataset.i], a2 = f2.selectionStart, z2 = f2.selectionEnd, word = f2.value.slice(a2, z2).trim();
+      var before = nBlank({ psg: f2.dataset.f === 'text' ? qi.psg : '', text: f2.value.slice(0, a2) }).length;
+      f2.value = f2.value.slice(0, a2) + '(   )' + f2.value.slice(z2);
+      qi[f2.dataset.f] = f2.value; /* 객관식 안의 빈칸(예: 아버지는 (   )처럼)도 있으니 형식은 바꾸지 않음 */
+      if (word) { if (qi.type === 'blank') { qi.blanks.splice(before, 0, [word]); } else if (qi.type === 'short' && !qi.ans.length) qi.ans = [word]; }
+      else if (qi.type === 'blank') qi.blanks.splice(before, 0, []);
+      touch(); draw(); var f3 = $('[data-f="' + f2.dataset.f + '"][data-i="' + f2.dataset.i + '"]', sec); if (f3) { f3.focus(); f3.setSelectionRange(a2 + 5, a2 + 5); }
+      return;
+    }
     if (d.fmt) { var f = LASTF; if (!f || !document.body.contains(f)) return tst('먼저 글자를 마우스로 골라 주세요'); var a = f.selectionStart, z = f.selectionEnd; if (a === z) return tst('먼저 굵게·밑줄 할 글자를 마우스로 골라 주세요'); f.value = f.value.slice(0, a) + '<' + d.fmt + '>' + f.value.slice(a, z) + '</' + d.fmt + '>' + f.value.slice(z); f.dispatchEvent(new Event('input', { bubbles: true })); f.focus(); return; }
     if (d.ox != null) { Q.qs[+d.ox].ans = [d.v]; touch(); draw(); return; }
     if (d.optadd != null) { var qq = Q.qs[+d.optadd]; if (qq.opts.length < 5) qq.opts.push(opt()); touch(); draw(); return; }
@@ -270,14 +284,14 @@
   $('#qzTpl').onclick = function () {
     xlsx().then(function (X) {
       var rows = [HEAD,
-        [1, '어휘', 3, '객관식', '다음 그림을 보고 알맞은 것을 고르십시오.', '', '따뜻한 봄', '더운 여름', '시원한 가을', '추운 겨울', '', 2, '', '', 20, '그림은 올린 뒤 「+ 그림」으로'],
-        [2, '어휘', 3, '주관식', '다음 표지판을 보고 무엇을 의미하는지 쓰십시오.', '', '', '', '', '', '', '금연 / 담배를 피우면 안 됩니다 / 담배를 피우지 마세요', '', '', 30, ''],
-        [3, '회화', 2, '빈칸', '다음 알맞은 말을 넣어 대화를 완성하십시오.', 'A: 한국(  ) 일본(  ) 얼마나 걸려요?\nB: 두 시간(  ) 걸려요.', '', '', '', '', '', '에서 ; 까지 ; 쯤', '', '', 40, ''],
-        [4, '문법', 2, '객관식', '다음 두 문장을 한 문장으로 만들었습니다. <u>틀린 것</u>을 고르십시오.', '[책을 읽습니다. 커피를 마십니다.]', '책을 <b>읽고</b> 커피를 마십니다.', '책을 <b>읽지만</b> 커피를 마십니다.', '책을 <b>읽고 나서</b> 커피를 마십니다.', '책을 <b>읽으면서</b> 커피를 마십니다.', '', 2, '', '', 30, ''],
-        [5, '발음', 1, '객관식', '다음을 듣고 <u>틀린 발음</u>이 있는 문장을 고르십시오.', '', '내일 늦<u>지</u> 마세요.', '한<u>국</u>말을 배우려고 한국에 왔어요.', '이가 아파서 치<u>과</u>에 갔다왔어요.', '수업이 몇 시에 <u>끝</u>나요?', '', 3, '', '이가 아파서 치카에 갔다 왔어요. (틀리게 읽어 줌)', 30, ''],
-        [6, '문화', 3, '주관식', '언제 이 선물을 합니까? 세 글자로 말하십시오.', '휴지를 사 갑니다. 세제를 사 갑니다.\n"부자 되세요."', '', '', '', '', '', '집들이', 'O', '', 30, ''],
+        [1, '어휘', 3, '객관식', '다음 그림을 보고 알맞은 것을 고르십시오.', '', '따뜻한 봄', '더운 여름', '시원한 가을', '추운 겨울', '', 2, '', '', '', '그림은 올린 뒤 「+ 그림」으로'],
+        [2, '어휘', 3, '주관식', '다음 표지판을 보고 무엇을 의미하는지 쓰십시오.', '', '', '', '', '', '', '금연 / 담배를 피우면 안 됩니다 / 담배를 피우지 마세요', '', '', '', ''],
+        [3, '회화', 2, '빈칸', '다음 알맞은 말을 넣어 대화를 완성하십시오.', 'A: 한국(  ) 일본(  ) 얼마나 걸려요?\nB: 두 시간(  ) 걸려요.', '', '', '', '', '', '에서 ; 까지 ; 쯤', '', '', '', ''],
+        [4, '문법', 2, '객관식', '다음 두 문장을 한 문장으로 만들었습니다. <u>틀린 것</u>을 고르십시오.', '[책을 읽습니다. 커피를 마십니다.]', '책을 <b>읽고</b> 커피를 마십니다.', '책을 <b>읽지만</b> 커피를 마십니다.', '책을 <b>읽고 나서</b> 커피를 마십니다.', '책을 <b>읽으면서</b> 커피를 마십니다.', '', 2, '', '', '', ''],
+        [5, '발음', 1, '객관식', '다음을 듣고 <u>틀린 발음</u>이 있는 문장을 고르십시오.', '', '내일 늦<u>지</u> 마세요.', '한<u>국</u>말을 배우려고 한국에 왔어요.', '이가 아파서 치<u>과</u>에 갔다왔어요.', '수업이 몇 시에 <u>끝</u>나요?', '', 3, '', '이가 아파서 치카에 갔다 왔어요. (틀리게 읽어 줌)', '', ''],
+        [6, '문화', 3, '주관식', '언제 이 선물을 합니까? 세 글자로 말하십시오.', '휴지를 사 갑니다. 세제를 사 갑니다.\n"부자 되세요."', '', '', '', '', '', '집들이', 'O', '', '', ''],
         [7, '읽기', 4, '객관식', '다음을 순서대로 맞게 배열한 것을 고르십시오.', '㈎ 단오는 예로부터 설, 추석과 함께 가장 큰 명절 중 하나였다\n㈏ 남자들은 씨름을 하였고 여자들은 그네 타기를 즐겼다\n㈐ 이날 사람들은 씨름과 그네 타기 등 다양한 놀이를 하며 하루를 보냈다\n㈑ 이 외에도 부채를 선물하는 풍습도 있었다', '㈎-㈐-㈏-㈑', '㈎-㈏-㈐-㈑', '㈐-㈑-㈏-㈎', '㈐-㈎-㈏-㈑', '', 1, '', '', 60, ''],
-        [8, '상식', 1, 'OX', '한국의 설날은 음력 1월 1일이다.', '', '', '', '', '', '', 'O', '', '', 10, '']];
+        [8, '상식', 1, 'OX', '한국의 설날은 음력 1월 1일이다.', '', '', '', '', '', '', 'O', '', '', '', '']];
       rows = rows.map(function (r) { return r.map(function (v) { return typeof v === 'string' ? v.replace(/\\n/g, '\n') : v; }); });
       var ws = X.utils.aoa_to_sheet(rows); ws['!cols'] = [{ wch: 5 }, { wch: 7 }, { wch: 9 }, { wch: 8 }, { wch: 40 }, { wch: 36 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 10 }, { wch: 16 }, { wch: 9 }, { wch: 26 }, { wch: 10 }, { wch: 24 }];
       var guide = X.utils.aoa_to_sheet([
@@ -292,7 +306,7 @@
         ['8. 강조: 밑줄은 <u>글자</u>, 굵게는 <b>글자</b> 로 감쌉니다. (예: <u>틀린 것</u>을 고르십시오.) 쓱툴 화면에서는 글자를 고르고 「밑줄」「굵게」 버튼을 눌러도 됩니다.'],
         ['9. 영역: 어휘·문법·발음·듣기·읽기·회화·문화 등 자유롭게. 난이도: 1~5 (별 개수). 글자수힌트: O 를 쓰면 정답 글자 수만큼 ○○○ 를 보여 줍니다.'],
         ['10. 듣기대본: 진행자가 읽어 줄 내용. 화면에는 정답 공개 때 보입니다. 소리 파일이 있으면 올린 뒤 「+ 소리」로 붙이세요.'],
-        ['11. 제한시간(초): 비우면 20초, 0이면 시간 제한 없음'],
+        ['11. 제한시간(초): 필요한 문제만 씁니다 (예: 30). 비우면 시간 제한 없이 진행자가 「정답 공개」를 누를 때까지 기다립니다.'],
         ['12. 그림·소리는 엑셀에 넣지 않습니다. 양식을 올린 뒤 쓱툴 화면에서 문제·보기마다 「+ 그림」「+ 소리」로 붙이세요.'],
         ['13. 다 썼으면 저장하고 쓱툴 퀴즈 화면에서 「② 채운 양식 올리기」를 누르세요.']]);
       guide['!cols'] = [{ wch: 110 }];
@@ -317,7 +331,7 @@
         var tname = g(C.type).replace(/\s/g, '').toLowerCase(), type = TYPE_IN[tname] || TYPE_IN[g(C.type)] || 'mc';
         var q = newQ(type); q.text = text; q.exp = g(C.exp); q.psg = g(C.psg); q.area = g(C.area).slice(0, 10); q.script = g(C.script);
         var lv = g(C.lv); q.lv = Math.min(5, (lv.match(/★/g) || []).length || parseInt(lv, 10) || 0); q.hint = /^(o|y|예|있|1|true)/i.test(g(C.hint));
-        var tm = g(C.time); q.time = tm === '' ? 20 : Math.max(0, Math.min(600, parseInt(tm, 10) || 0));
+        var tm = g(C.time); q.time = tm === '' ? 0 : Math.max(0, Math.min(600, parseInt(tm, 10) || 0));
         var a = g(C.ans);
         if (type === 'mc') { q.opts = C.o.map(g).filter(function (v, k, arr) { return v || arr.slice(k + 1).some(Boolean); }).map(function (v) { return opt(v); }); while (q.opts.length < 2) q.opts.push(opt()); q.ans = a.split(/[,，\s]+/).map(function (x) { return parseInt(x, 10) - 1; }).filter(function (x) { return x >= 0 && x < q.opts.length; }); }
         if (type === 'ox') q.ans = [/^x|^×|^틀/i.test(a) ? 'X' : 'O'];
@@ -344,7 +358,7 @@
     h += '<div class="qzpq">' + blanks(q.text, c) + '</div>' + psg;
     if (q.type === 'short' && q.hint && q.ans[0]) h += '<div class="qzphint">' + '○'.repeat(Math.min(12, plain(q.ans[0]).replace(/\s/g, '').length)) + '</div>';
     var side = q.media && q.media.k === 'img' && q.type === 'mc';
-    var med = q.media ? '<div class="qzpm">' + mediaPlay(q.media, true).replace('<img ', '<img class="' + ((q.psg || '').length > 80 || (q.type === 'mc' && !side) ? 'mid' : '') + '" ') + '</div>' : '';
+    var med = q.media ? '<div class="qzpm' + (q.media.k === 'img' ? ' im' : '') + '">' + mediaPlay(q.media, true) + '</div>' : '';
     var opts = '';
     if (q.type === 'mc') { var n = q.opts.length; opts = '<div class="qzpo ' + (side ? 'col' : n === 3 ? 'n3' : n === 5 ? 'n5' : '') + '">' + q.opts.map(function (o, j) { return '<div class="qzpi' + (q.ans.indexOf(j) >= 0 ? ' ok' : '') + '" style="background:' + OPC[j] + '"><span class="k">' + MARK[j] + '</span><span class="c">' + (o.text ? '<span>' + fmt(o.text) + '</span>' : '') + mediaPlay(o.media) + '</span>' + (live ? '<span class="cn" data-cn="' + j + '"></span>' : '') + '</div>'; }).join('') + '</div>'; }
     if (q.type === 'ox') opts = '<div class="qzpox">' + ['O', 'X'].map(function (v, j) { return '<div class="' + (q.ans[0] === v ? 'ok' : '') + '" style="background:' + OXC[j] + ';flex-direction:column"><span>' + v + '</span>' + (live ? '<span class="cn" data-cn="' + v + '" style="font-size:.18em;opacity:0"></span>' : '') + '</div>'; }).join('') + '</div>';
@@ -367,7 +381,7 @@
     clearInterval(P.tm); w.classList.remove('rev'); P.rev = false;
     $('.qzpn', w).textContent = (i + 1) + ' / ' + Q.qs.length + ' · ' + TYPES[q.type];
     var body = stage(q, false);
-    $('.qzpb', w).innerHTML = body;
+    $('.qzpb', w).innerHTML = body; $('.qzpb', w).classList.toggle('hasimg', !!(q.media && q.media.k === 'img'));
     $('#qzpPrev').disabled = i === 0; $('#qzpNext').textContent = '정답 공개'; $('#qzpNext').classList.add('pri');
     var au = $('audio[data-auto]', w); if (au) { try { au.play().catch(function () {}); } catch (e) {} }
     var bar = $('.qztm', w), fill = $('.qztm i', w);
@@ -381,7 +395,7 @@
     $$('audio', P.el).forEach(function (a) { a.pause(); });
     if (P.i < Q.qs.length - 1) { P.i++; show(); } else end();
   }
-  function end() { clearInterval(P.tm); $('.qzpb', P.el).innerHTML = '<div class="qzpend">수고하셨습니다!</div><div class="qzpe" style="opacity:1">' + esc(Q.name || '퀴즈') + ' · ' + Q.qs.length + '문제</div>'; $('#qzpNext').textContent = '처음부터'; P.rev = 'end'; $('.qztm', P.el).style.visibility = 'hidden'; $('.qzps', P.el).textContent = ''; }
+  function end() { clearInterval(P.tm); $('.qzpb', P.el).classList.remove('hasimg'); $('.qzpb', P.el).innerHTML = '<div class="qzpend">수고하셨습니다!</div><div class="qzpe" style="opacity:1">' + esc(Q.name || '퀴즈') + ' · ' + Q.qs.length + '문제</div>'; $('#qzpNext').textContent = '처음부터'; P.rev = 'end'; $('.qztm', P.el).style.visibility = 'hidden'; $('.qzps', P.el).textContent = ''; }
   document.addEventListener('click', function (e) { var im = e.target; if (!im || im.tagName !== 'IMG' || !im.closest('.qzpm,.qzpi') || !im.closest('.qzp')) return; var z = document.createElement('div'); z.className = 'qzzoom'; z.innerHTML = '<img src="' + im.src + '" alt="">'; z.onclick = function () { z.remove(); }; (document.fullscreenElement || document.body).appendChild(z); });
   function close() { if (!P) return; clearInterval(P.tm); $$('audio', P.el).forEach(function (a) { a.pause(); }); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} P.el.remove(); document.removeEventListener('keydown', P.key); P = null; }
   $('#qzPlay').onclick = function () {
@@ -476,7 +490,7 @@
   }
   function lobby(src) {
     L.qr = src;
-    $('.qzpb', L.el).innerHTML = '<div class="qzlob">' + (src ? '<img src="' + src + '" alt="QR">' : '') + '<div class="qzlobr"><div class="qzpq" style="text-align:left;font-size:clamp(22px,2.8vw,40px)">휴대폰으로 QR을 찍고<br>이름을 쓰면 참가!</div><div class="u">' + esc(L.url.replace(/^https:\/\//, '')) + '</div><div class="c">' + esc(L.id) + '</div><div class="qznames" id="qzlNm"></div></div></div>';
+    $('.qzpb', L.el).classList.remove('hasimg'); $('.qzpb', L.el).innerHTML = '<div class="qzlob">' + (src ? '<img src="' + src + '" alt="QR">' : '') + '<div class="qzlobr"><div class="qzpq" style="text-align:left;font-size:clamp(22px,2.8vw,40px)">휴대폰으로 QR을 찍고<br>이름을 쓰면 참가!</div><div class="u">' + esc(L.url.replace(/^https:\/\//, '')) + '</div><div class="c">' + esc(L.id) + '</div><div class="qznames" id="qzlNm"></div></div></div>';
     names();
   }
   function names() { var b = $('#qzlNm'); var ks = Object.keys(L.pl); if (b) b.innerHTML = ks.length ? ks.map(function (k) { return '<span>' + esc(L.pl[k]) + '</span>'; }).join('') : '<span style="opacity:.5">아직 아무도 없어요</span>'; $('#qzlC').textContent = L.ph === 'q' ? '' : '참가 ' + ks.length + '명'; $('#qzlN').textContent = L.ph === 'lobby' ? '시작하기 (' + ks.length + '명)' : $('#qzlN').textContent; }
@@ -492,7 +506,7 @@
     var q = Q.qs[L.i], w = L.el; w.classList.remove('rev');
     $('.qzpn', w).textContent = (L.i + 1) + ' / ' + Q.qs.length + ' · ' + TYPES[q.type];
     var body = stage(q, true);
-    $('.qzpb', w).innerHTML = body;
+    $('.qzpb', w).innerHTML = body; $('.qzpb', w).classList.toggle('hasimg', !!(q.media && q.media.k === 'img'));
     var au = $('audio[data-auto]', w); if (au) { try { au.play().catch(function () {}); } catch (e) {} }
     clearInterval(L.tm); var bar = $('.qztm', w), fill = $('.qztm i', w);
     if (q.time > 0) { bar.style.visibility = ''; var end = Date.now() + q.time * 1000; var tick = function () { var left = Math.max(0, end - Date.now()); fill.style.width = (left / (q.time * 1000) * 100) + '%'; bar.classList.toggle('low', left < 5000); $('.qzps', w).textContent = Math.ceil(left / 1000) + '초'; if (!left) { clearInterval(L.tm); beep(); setTimeout(liveReveal, 1500); } }; tick(); L.tm = setInterval(tick, 250); }
@@ -535,14 +549,14 @@
   function liveRank() {
     L.ph = 'rank'; L.lock = true; var R = ranked(); $('#qzlC').textContent = '참가 ' + R.length + '명'; $('#qzlC').textContent = '참가 ' + R.length + '명';
     $('.qzpn', L.el).textContent = (L.i + 1) + ' / ' + Q.qs.length + ' · 순위'; $('.qztm', L.el).style.visibility = 'hidden';
-    $('.qzpb', L.el).innerHTML = '<div class="qzpq">지금 순위</div>' + (R.length ? rankHTML(R, 5) : '<div class="qzpe" style="opacity:1">참가자가 없습니다</div>');
+    $('.qzpb', L.el).classList.remove('hasimg'); $('.qzpb', L.el).innerHTML = '<div class="qzpq">지금 순위</div>' + (R.length ? rankHTML(R, 5) : '<div class="qzpe" style="opacity:1">참가자가 없습니다</div>');
     $('#qzlN').textContent = L.i >= Q.qs.length - 1 ? '최종 결과 →' : '다음 문제 →';
     lset({ ph: 'rank', i: L.i, n: Q.qs.length, sc: scMap(L.i), top: R.slice(0, 5).map(function (r) { return [r.n, r.s]; }), nplay: R.length }).then(function () { L.lock = false; }, function (e) { L.lock = false; tst(e.message); });
   }
   function liveEnd() {
     L.ph = 'end'; var R = ranked();
     $('.qzpn', L.el).textContent = '최종 결과'; $('#qzlC').textContent = '참가 ' + R.length + '명';
-    $('.qzpb', L.el).innerHTML = '<div class="qzpend">🏆 최종 순위</div>' + (R.length ? rankHTML(R, 10) : '') + '<div class="qzpf" style="padding:0"><button type="button" id="qzlXl">결과 엑셀로 저장</button></div>';
+    $('.qzpb', L.el).classList.remove('hasimg'); $('.qzpb', L.el).innerHTML = '<div class="qzpend">🏆 최종 순위</div>' + (R.length ? rankHTML(R, 10) : '') + '<div class="qzpf" style="padding:0"><button type="button" id="qzlXl">결과 엑셀로 저장</button></div>';
     $('#qzlN').textContent = '끝내기';
     $('#qzlXl').onclick = liveXlsx;
     lset({ ph: 'end', i: L.i, n: Q.qs.length, sc: scMap(null), top: R.slice(0, 10).map(function (r) { return [r.n, r.s]; }), nplay: R.length }).catch(function () {});
