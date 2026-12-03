@@ -80,7 +80,7 @@ export class QuizRoom {
   names() { const o = {}; for (const k in this.S.players) o[k] = this.S.players[k].n; return o; }
   /* 참여자에게 보낼 상태: 내 점수만 골라서 */
   pState(pid) {
-    const s = this.S.state, out = { v: s.v, ph: s.ph, i: s.i, n: s.n, name: this.S.meta.name, mode: this.S.meta.mode, q: s.q || null, el: Date.now() - (s.t0 || Date.now()), me: (s.sc && s.sc[pid]) || null, top: s.top || null, nplay: s.nplay, end: s.end || 0 };
+    const s = this.S.state, out = { v: s.v, ph: s.ph, i: s.i, n: s.n, name: this.S.meta.name, mode: this.S.meta.mode, q: s.q || null, el: Date.now() - (s.t0 || Date.now()), me: (s.sc && s.sc[pid]) || null, top: s.top || null, nplay: s.nplay, end: s.end || 0, now: Date.now() };
     if (s.ph === 'rev' || s.ph === 'rank' || s.ph === 'end' || s.ph === 'result') { out.ans = s.ans; out.res = s.res && s.res[pid] ? s.res[pid] : null; out.key = s.key || null; }
     if (this.S.meta.mode === 'paper') out.submitted = !!this.S.subs[pid];
     return out;
