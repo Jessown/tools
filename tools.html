@@ -705,7 +705,7 @@ var PDFDATA = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
 var JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 var ERASE = false, IMGS = [], CUR = -1, STYLE = 'mosaic', heicReady = null, pdfReady = null;
 var $ = function (s) { return document.querySelector(s); }, pagesEl = $('#pages'), ACT = null, PAN = false, UNDO = [], KEYN = 0;
-var DESC = { mosaic: '사진·PDF를 올리고 가릴 곳(얼굴·이름·연락처·주소)을 끌어서 지정합니다. 위에서 모자이크·검정 가림·흐림·스마일 중 방식을 고르세요. PDF는 PDF로 다시 저장됩니다.',
+var DESC = { mosaic: '사진·PDF를 올리고 가릴 곳(얼굴·이름·연락처·주소)을 끌어서 지정합니다. 위에서 모자이크·검정 가림·흐림·스마일 중 방식을 고르세요. PDF는 PDF로 다시 저장됩니다. PDF는 왼쪽 쪽 목록에서 쪽을 골라 보고, 끌어서 순서를 바꾸거나 뺄 수 있습니다.',
   mask: '신청서·명단 사진이나 PDF에서 이름·연락처·주소 등 가릴 곳을 끌어서 지정합니다. PDF는 한 문서로 열려 아래로 넘겨 보며 작업하고, PDF로 다시 저장됩니다.' };
 DESC.resize = '사진 용량을 줄입니다. 화면·인쇄에 쓰기 좋은 크기로 맞추고 압축을 다시 해서, 눈으로는 차이가 거의 없게 용량만 줄입니다. 사진은 이 화면 안에서만 처리됩니다.';
 DESC.wheel = '항목을 넣고 돌리기를 누르면 하나가 뽑힙니다. 발표 순서·모둠 정하기·경품 추첨에 쓰세요.';
@@ -1004,6 +1004,83 @@ $('#thumbs').addEventListener('click', function (e) {
   var c = e.target.closest('[data-k]'); if (c) { var g = G[+c.dataset.k], v = !g.pages[0].sel; g.pages.forEach(function (o) { o.sel = v; }); thumbs(); ask(); return; }
   var t = e.target.closest('.th'); if (t) show(+t.dataset.i);
 });
+/* PDF 쪽 목록: 왼쪽에 쪽 작은 그림 · 누르면 그 쪽으로 · 끌어서 순서 바꾸기 · 쪽 빼기 (받을 때 이 순서대로) */
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.stwrap{display:flex;gap:10px;align-items:stretch}.stwrap .stage{flex:1;min-width:0}'
+    + '.pglist{flex:none;width:118px;height:70vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 6px;display:flex;flex-direction:column;gap:8px;user-select:none;-webkit-user-select:none}'
+    + '.pglist .pgh{font-size:11.5px;color:var(--sub);text-align:center;line-height:1.4}'
+    + '.pgi{position:relative;border:2px solid transparent;border-radius:8px;padding:3px;cursor:grab;background:#fff;touch-action:none}'
+    + '.pgi.on{border-color:var(--brand)}.pgi.drag{opacity:.4}.pgi.ins-b{box-shadow:0 -4px 0 -1px #2563eb}.pgi.ins-a{box-shadow:0 4px 0 -1px #2563eb}'
+    + '.pgi img{width:100%;display:block;border-radius:4px;background:#eee;pointer-events:none}'
+    + '.pgi .pn{position:absolute;left:5px;bottom:5px;background:rgba(17,17,17,.8);color:#fff;font:700 11px/1 sans-serif;padding:3px 6px;border-radius:4px}'
+    + '.pgi .pb{position:absolute;right:5px;bottom:5px;background:#16a34a;color:#fff;font:700 10.5px/1 sans-serif;padding:3px 5px;border-radius:4px}'
+    + '.pgi .px{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#555;color:#fff;font:12px/20px sans-serif;text-align:center;cursor:pointer;display:none}'
+    + '.pgi:hover .px,.pgi.on .px{display:block}'
+    + '@media (max-width:640px){.pglist{width:78px}}';
+  document.head.appendChild(st);
+  var wrap = document.createElement('div'); wrap.className = 'stwrap';
+  stage.parentNode.insertBefore(wrap, stage);
+  var L = document.createElement('div'); L.className = 'pglist'; L.id = 'pglist'; L.hidden = true; L.setAttribute('aria-label', '쪽 목록');
+  wrap.appendChild(L); wrap.appendChild(stage);
+  var ON = 0;
+  function offsetOf(i) { var P = curPages(), y = 0; for (var k = 0; k < i && k < P.length; k++) y += P[k].h * VIEW.dw / P[k].w + GAP; return y; }
+  function visIdx() { var P = curPages(), top = (8 - VIEW.ty) / VIEW.z + stage.clientHeight / VIEW.z / 3, y = 0;
+    for (var k = 0; k < P.length; k++) { y += P[k].h * VIEW.dw / P[k].w + GAP; if (top < y) return k; } return P.length - 1; }
+  function mark() { var i = visIdx(); if (i === ON && L.querySelector('.pgi.on')) return; ON = i;
+    [].forEach.call(L.querySelectorAll('.pgi'), function (el) { el.classList.toggle('on', +el.dataset.p === i); });
+    var el = L.querySelector('.pgi.on'); if (el) { var r = el.getBoundingClientRect(), q = L.getBoundingClientRect(); if (r.top < q.top || r.bottom > q.bottom) el.scrollIntoView({ block: 'nearest' }); } }
+  window.pgList = function () {
+    var g = groups()[CUR];
+    var on = !!(g && g.doc);
+    if (L.hidden === on) { L.hidden = !on; if (CUR >= 0) { clampView(); applyView0(); } }
+    if (!on) { L.innerHTML = ''; return; }
+    L.innerHTML = '<div class="pgh">' + g.pages.length + '쪽<br>끌어서 순서 바꾸기</div>' + g.pages.map(function (o, i) {
+      return '<div class="pgi" data-p="' + i + '" title="' + (i + 1) + '쪽 (누르면 이동 · 끌어서 순서 바꾸기)"><img src="' + o.url + '" alt="' + (i + 1) + '쪽"><b class="pn">' + (i + 1) + '</b>'
+        + (o.boxes.length ? '<b class="pb">' + o.boxes.length + '</b>' : '') + (g.pages.length > 1 ? '<i class="px" data-pdel="' + i + '" title="이 쪽 빼기">×</i>' : '') + '</div>';
+    }).join('');
+    ON = -1; mark();
+  };
+  function goPage(i) { VIEW.ty = 8 - offsetOf(i) * VIEW.z; clampView(); applyView(); }
+  var _thumbs = thumbs; thumbs = function () { _thumbs(); pgList(); };
+  var applyView0 = applyView; applyView = function () { applyView0(); if (!L.hidden) mark(); };
+  function move(from, to) { 
+    var P = curPages().slice(); if (from === to) return;
+    var o = P.splice(from, 1)[0]; P.splice(to, 0, o);
+    var idx = IMGS.indexOf(curPages()[0]); var key = o.key;
+    IMGS = IMGS.filter(function (x) { return x.key !== key; }); IMGS.splice.apply(IMGS, [Math.max(0, Math.min(idx, IMGS.length)), 0].concat(P));
+    var ty = VIEW.ty, z = VIEW.z; show(CUR); VIEW.z = z; goPage(to);
+  }
+  var D = null;
+  L.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('[data-pdel]')) return;
+    var it = e.target.closest('.pgi'); if (!it) return;
+    D = { el: it, i: +it.dataset.p, y: e.clientY, on: false, to: -1 }; it.setPointerCapture(e.pointerId);
+  });
+  L.addEventListener('pointermove', function (e) {
+    if (!D) return;
+    if (!D.on) { if (Math.abs(e.clientY - D.y) < 6) return; D.on = true; D.el.classList.add('drag'); }
+    var q = L.getBoundingClientRect(); if (e.clientY < q.top + 30) L.scrollTop -= 12; else if (e.clientY > q.bottom - 30) L.scrollTop += 12;
+    var its = [].slice.call(L.querySelectorAll('.pgi')), to = its.length;
+    its.forEach(function (x) { x.classList.remove('ins-b', 'ins-a'); });
+    for (var k = 0; k < its.length; k++) { var r = its[k].getBoundingClientRect(); if (e.clientY < r.top + r.height / 2) { to = k; break; } }
+    D.to = to;
+    if (to < its.length) its[to].classList.add('ins-b'); else its[its.length - 1].classList.add('ins-a');
+  });
+  function end() {
+    if (!D) return; var d = D; D = null;
+    [].forEach.call(L.querySelectorAll('.pgi'), function (x) { x.classList.remove('ins-b', 'ins-a', 'drag'); });
+    if (!d.on) return goPage(d.i);
+    var to = d.to > d.i ? d.to - 1 : d.to; if (to >= 0 && to !== d.i) move(d.i, to);
+  }
+  L.addEventListener('pointerup', end); L.addEventListener('pointercancel', end);
+  L.addEventListener('click', function (e) {
+    var x = e.target.closest('[data-pdel]'); if (!x) return;
+    var P = curPages(), o = P[+x.dataset.pdel]; if (!o) return;
+    if (!confirm((+x.dataset.pdel + 1) + '쪽을 빼고 받을까요?' + (o.boxes.length ? ' (이 쪽에 지정한 영역 ' + o.boxes.length + '개도 같이 빠집니다)' : ''))) return;
+    dropPages(function (y) { return y === o; });
+  });
+})();
 $('#selall').addEventListener('click', function () { IMGS.forEach(function (o) { o.sel = true; }); thumbs(); ask(); });
 $('#selnone').addEventListener('click', function () { IMGS.forEach(function (o) { o.sel = false; }); thumbs(); ask(); });
 $('#seldel').addEventListener('click', function () { 
@@ -1112,7 +1189,7 @@ function outputs(arr) {
   (arr || IMGS).forEach(function (o) {
     if (!o.doc) return list.push({ name: outName(o), make: function () { return blobOf(o); } });
     if (!docs[o.doc]) { docs[o.doc] = []; var pages = docs[o.doc];
-      list.push({ name: o.docName + (STYLE === 'mosaic' ? '_모자이크' : '_가림') + '.pdf', make: function () { return pdfBlob(pages.sort(function (a, b) { return a.page - b.page; })); } }); }
+      list.push({ name: o.docName + (STYLE === 'mosaic' ? '_모자이크' : '_가림') + '.pdf', make: function () { return pdfBlob(pages); } }); }
     docs[o.doc].push(o);
   });
   var seen = {}; list.forEach(function (x) { if (seen[x.name]) { seen[x.name]++; x.name = x.name.replace(/(\.\w+)$/, '(' + seen[x.name] + ')$1'); } else seen[x.name] = 1; });
