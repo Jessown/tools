@@ -1008,7 +1008,7 @@ $('#thumbs').addEventListener('click', function (e) {
 (function () {
   var st = document.createElement('style');
   st.textContent = '.stwrap{display:flex;gap:10px;align-items:stretch}.stwrap .stage{flex:1;min-width:0}'
-    + '.pglist{flex:none;width:118px;height:70vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 6px;display:flex;flex-direction:column;gap:8px;user-select:none;-webkit-user-select:none}'
+    + 'body.pgwide main{max-width:min(1640px,97vw)}body.pgwide .stage{height:80vh}.pglist{flex:none;width:170px;height:80vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 6px;display:flex;flex-direction:column;gap:8px;user-select:none;-webkit-user-select:none}'
     + '.pglist .pgh{font-size:11.5px;color:var(--sub);text-align:center;line-height:1.4}'
     + '.pgi{position:relative;border:2px solid transparent;border-radius:8px;padding:3px;cursor:grab;background:#fff;touch-action:none}'
     + '.pgi.on{border-color:var(--brand)}.pgi.drag{opacity:.4}.pgi.ins-b{box-shadow:0 -4px 0 -1px #2563eb}.pgi.ins-a{box-shadow:0 4px 0 -1px #2563eb}'
@@ -1017,7 +1017,7 @@ $('#thumbs').addEventListener('click', function (e) {
     + '.pgi .pb{position:absolute;right:5px;bottom:5px;background:#16a34a;color:#fff;font:700 10.5px/1 sans-serif;padding:3px 5px;border-radius:4px}'
     + '.pgi .px{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#555;color:#fff;font:12px/20px sans-serif;text-align:center;cursor:pointer;display:none}'
     + '.pgi:hover .px,.pgi.on .px{display:block}'
-    + '@media (max-width:640px){.pglist{width:78px}}';
+    + '@media (max-width:640px){.pglist{width:84px}body.pgwide .stage,.pglist{height:70vh}}';
   document.head.appendChild(st);
   var wrap = document.createElement('div'); wrap.className = 'stwrap';
   stage.parentNode.insertBefore(wrap, stage);
@@ -1033,7 +1033,8 @@ $('#thumbs').addEventListener('click', function (e) {
   window.pgList = function () {
     var g = groups()[CUR];
     var on = !!(g && g.doc);
-    if (L.hidden === on) { L.hidden = !on; if (CUR >= 0) { clampView(); applyView0(); } }
+    if (L.hidden === on) { L.hidden = !on; document.body.classList.toggle('pgwide', on); if (CUR >= 0) setTimeout(fit, 0); }
+    document.body.classList.toggle('pgwide', on);
     if (!on) { L.innerHTML = ''; return; }
     L.innerHTML = '<div class="pgh">' + g.pages.length + '쪽<br>끌어서 순서 바꾸기</div>' + g.pages.map(function (o, i) {
       return '<div class="pgi" data-p="' + i + '" title="' + (i + 1) + '쪽 (누르면 이동 · 끌어서 순서 바꾸기)"><img src="' + o.url + '" alt="' + (i + 1) + '쪽"><b class="pn">' + (i + 1) + '</b>'
