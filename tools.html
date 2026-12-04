@@ -1055,7 +1055,7 @@ $('#thumbs').addEventListener('click', function (e) {
   L.addEventListener('pointerdown', function (e) {
     if (e.target.closest('[data-pdel]')) return;
     var it = e.target.closest('.pgi'); if (!it) return;
-    D = { el: it, i: +it.dataset.p, y: e.clientY, on: false, to: -1 }; it.setPointerCapture(e.pointerId);
+    D = { el: it, i: +it.dataset.p, y: e.clientY, on: false, to: -1 }; try { it.setPointerCapture(e.pointerId); } catch (er) {}
   });
   L.addEventListener('pointermove', function (e) {
     if (!D) return;
